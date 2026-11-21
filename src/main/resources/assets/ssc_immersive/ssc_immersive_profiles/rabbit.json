@@ -17,5 +17,6 @@
     "to": 0.9
   },
   "dusk_colour_loss": 0.6,
+  "daylight_glare": 0.3,
   "field_of_view": 100
 }

@@ -14,8 +14,9 @@ import net.minecraft.util.Identifier;
  * The colour screen filter: our own post-effect processor (like SSC's TransformFX_V2), so the
  * vanilla post-effect slot stays free for spectator mob vision. Our program
  * ({@code shaders/program/ssc_immersive_animal_vision}) applies a colour matrix, then a saturation
- * that can differ between the bottom and the top of the view. It carries three effects, each with
- * its own switch: colour vision (matrix and saturation), the colour field and dusk colour loss.
+ * that can differ between the bottom and the top of the view. It carries four effects, each with
+ * its own switch: daylight glare, colour vision (matrix and saturation), the colour field and dusk
+ * colour loss.
  * Drawn after the world and the hand, before the HUD (see GameRendererMixin).
  */
 public final class ColourVisionRenderer {
@@ -29,6 +30,8 @@ public final class ColourVisionRenderer {
     private static GlUniform lowerSaturation;
     private static GlUniform fieldStart;
     private static GlUniform fieldEnd;
+    private static GlUniform glareUniform;
+    private static GlUniform dazzleUniform;
     private static boolean failed;
     private static int width = -1;
     private static int height = -1;
@@ -45,7 +48,8 @@ public final class ColourVisionRenderer {
         float strength = senses.colourStrength(tickDelta);
         float fieldStrength = senses.colourFieldStrength(tickDelta);
         float dusk = senses.duskColourLoss(tickDelta);
-        if (strength <= 0.001f && fieldStrength <= 0.001f && dusk <= 0.001f) {
+        float glare = senses.daylightGlare(tickDelta);
+        if (strength <= 0.001f && fieldStrength <= 0.001f && dusk <= 0.001f && glare <= 0.001f) {
             return;
         }
         if (!ensureProcessor(client)) {
@@ -83,6 +87,8 @@ public final class ColourVisionRenderer {
         }
         saturation.set(top);
         lowerSaturation.set(bottom);
+        glareUniform.set(glare);
+        dazzleUniform.set(senses.daylightDazzle(tickDelta));
 
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
@@ -116,11 +122,13 @@ public final class ColourVisionRenderer {
                     lowerSaturation = pass.getProgram().getUniformByName("LowerSaturation");
                     fieldStart = pass.getProgram().getUniformByName("FieldStart");
                     fieldEnd = pass.getProgram().getUniformByName("FieldEnd");
+                    glareUniform = pass.getProgram().getUniformByName("Glare");
+                    dazzleUniform = pass.getProgram().getUniformByName("Dazzle");
                     break;
                 }
             }
             if (red == null || green == null || blue == null || saturation == null || lowerSaturation == null
-                    || fieldStart == null || fieldEnd == null) {
+                    || fieldStart == null || fieldEnd == null || glareUniform == null || dazzleUniform == null) {
                 throw new IllegalStateException("animal vision shader uniforms not found");
             }
             return true;
@@ -140,7 +148,7 @@ public final class ColourVisionRenderer {
             processor.close();
         }
         processor = null;
-        red = green = blue = saturation = lowerSaturation = fieldStart = fieldEnd = null;
+        red = green = blue = saturation = lowerSaturation = fieldStart = fieldEnd = glareUniform = dazzleUniform = null;
         failed = false;
     }
 }

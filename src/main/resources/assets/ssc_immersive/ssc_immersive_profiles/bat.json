@@ -11,5 +11,6 @@
     "saturation": 0.5
   },
   "dusk_colour_loss": 0.8,
+  "daylight_glare": 1.0,
   "night_sight": 0.5
 }

@@ -36,21 +36,40 @@ public final class SenseState {
     /** SSC's transformation screen effect fades out over 5 seconds (StaticParams.TRANSFORM_FX_DURATION_OUT). */
     private static final int HOLD_TICKS = 5 * 20;
     private static final int FADE_TICKS = 4 * 20;
-    /** How long the eyes take to follow a change between full light and full darkness. */
-    private static final int ADAPT_TICKS = 2 * 20;
+    /**
+     * How long colour takes to follow the light for the dusk effect: it fades over 2 seconds going
+     * into darkness, but comes back within half a second in brighter light (cones work at once in
+     * bright light; it is adapting to the dark that is slow). Otherwise leaving a cave would look grey.
+     */
+    private static final int DARKEN_TICKS = 2 * 20;
+    private static final int BRIGHTEN_TICKS = 10;
     /** Light (0-1) at or above which colour is complete, and at or below which the dusk loss is complete. */
     private static final float BRIGHT = 0.6f;
     private static final float DARK = 0.15f;
     /** The Nether and the End have no sky light, but they are dim rather than pitch dark. */
     private static final float NO_SKY_LIGHT = 0.5f;
+    /** Sunlight at the eyes is smoothed over half a second, so walking under leaves doesn't flicker. */
+    private static final int SUN_TICKS = 10;
+    /** Eyes adapt to brighter light in about 5 seconds (the dazzle fades) and to darkness in about 30. */
+    private static final int LIGHT_ADAPT_TICKS = 5 * 20;
+    private static final int DARK_ADAPT_TICKS = 30 * 20;
+    /** Glare that stays in full sun once the eyes have adapted, as a share of the full dazzle. */
+    private static final float LASTING_GLARE = 0.25f;
 
     private final Fader colour = new Fader();
     private final Fader field = new Fader();
     private final Fader dusk = new Fader();
     private final Fader fov = new Fader();
     private final Fader night = new Fader();
+    private final Fader glare = new Fader();
     /** 0 in daylight or bright light, 1 in darkness; follows the light at the player's eyes slowly. */
     private final Fader darkness = new Fader();
+    /** Sunlight at the player's eyes, 0-1 (sky light by time of day and weather; no lightning flashes). */
+    private final Fader sunlight = new Fader();
+    /** The sunlight the eyes are used to: catches up quickly when it gets brighter, slowly when darker. */
+    private final Fader adapted = new Fader();
+    /** True until the first tick in a world, so joining a world in daylight doesn't dazzle. */
+    private boolean fresh = true;
 
     /** The profile whose values are on screen. Kept while fading out, swapped only once everything is faded. */
     private @Nullable AnimalProfile shown;
@@ -71,7 +90,11 @@ public final class SenseState {
             dusk.reset();
             fov.reset();
             night.reset();
+            glare.reset();
             darkness.reset();
+            sunlight.reset();
+            adapted.reset();
+            fresh = true;
             shown = null;
             lastForm = null;
             lastInfo = null;
@@ -82,8 +105,20 @@ public final class SenseState {
         if (client.isPaused()) {
             return;
         }
+        BlockPos eyes = BlockPos.ofFloored(player.getEyePos());
         darkness.keep();
-        darkness.step(darknessAt(client.world, player), 1f / ADAPT_TICKS);
+        float darknessNow = darknessAt(client.world, eyes);
+        darkness.step(darknessNow, darknessNow < darkness.value() ? 1f / BRIGHTEN_TICKS : 1f / DARKEN_TICKS);
+        float sun = client.world.getDimension().hasSkyLight() ? skyLight(client.world, eyes, false) : 0;
+        sunlight.keep();
+        adapted.keep();
+        if (fresh) {
+            sunlight.set(sun);
+            adapted.set(sun);
+            fresh = false;
+        }
+        sunlight.step(sun, 1f / SUN_TICKS);
+        adapted.step(sunlight.value(), adapted.value() < sunlight.value() ? 1f / LIGHT_ADAPT_TICKS : 1f / DARK_ADAPT_TICKS);
 
         SscBridge.FormInfo form = SscBridge.form(player);
         lastInfo = form;
@@ -99,6 +134,7 @@ public final class SenseState {
         dusk.keep();
         fov.keep();
         night.keep();
+        glare.keep();
         if (hold > 0) {
             hold--;
             return;
@@ -110,15 +146,15 @@ public final class SenseState {
         AnimalProfile profile = form == null ? null : ProfileManager.INSTANCE.find(form);
         if (profile != shown) {
             // Another animal (or none): fade the old senses out completely before showing the new ones.
-            if (colour.isOff() && field.isOff() && dusk.isOff() && fov.isOff() && night.isOff()) {
+            if (colour.isOff() && field.isOff() && dusk.isOff() && fov.isOff() && night.isOff() && glare.isOff()) {
                 shown = profile;
             } else {
-                stepAll(0, 0, 0, 0, 0);
+                stepAll(0, 0, 0, 0, 0, 0);
                 return;
             }
         }
         if (shown == null) {
-            stepAll(0, 0, 0, 0, 0);
+            stepAll(0, 0, 0, 0, 0, 0);
             return;
         }
         SensesConfig config = SensesConfig.get();
@@ -131,16 +167,19 @@ public final class SenseState {
         // Forms that already have night vision (an Apoli power, or the potion) get none from us.
         boolean ownNightVision = SscBridge.hasOwnNightVision(player) || player.hasStatusEffect(StatusEffects.NIGHT_VISION);
         float nightTarget = config.nightSight && !ownNightVision ? shown.nightSight() * strength : 0;
-        stepAll(colourTarget, fieldTarget, duskTarget, fovTarget, nightTarget);
+        float glareTarget = config.daylightGlare && shown.daylightGlare() > 0 ? strength : 0;
+        stepAll(colourTarget, fieldTarget, duskTarget, fovTarget, nightTarget, glareTarget);
     }
 
-    private void stepAll(float colourTarget, float fieldTarget, float duskTarget, float fovTarget, float nightTarget) {
+    private void stepAll(float colourTarget, float fieldTarget, float duskTarget, float fovTarget, float nightTarget,
+                         float glareTarget) {
         float step = 1f / FADE_TICKS;
         colour.step(colourTarget, step);
         field.step(fieldTarget, step);
         dusk.step(duskTarget, step);
         fov.step(fovTarget, step);
         night.step(nightTarget, step);
+        glare.step(glareTarget, step);
     }
 
     /**
@@ -168,21 +207,53 @@ public final class SenseState {
      * and sky light, where sky light counts by time of day and weather. Our own night sight does not
      * change this: brighter-looking nights stay colourless, as with real night vision.
      */
-    private static float darknessAt(ClientWorld world, ClientPlayerEntity player) {
-        BlockPos pos = BlockPos.ofFloored(player.getEyePos());
+    private static float darknessAt(ClientWorld world, BlockPos pos) {
         float block = world.getLightLevel(LightType.BLOCK, pos) / 15f;
-        float sky;
-        if (world.getDimension().hasSkyLight()) {
-            // getSkyBrightness goes from 0.2 (night) to 1.0 (day), lower in rain and storms.
-            float daylight = world.getLightningTicksLeft() > 0 ? 1
-                    : MathHelper.clamp((world.getSkyBrightness(1f) - 0.2f) / 0.8f, 0, 1);
-            sky = world.getLightLevel(LightType.SKY, pos) / 15f * daylight;
-        } else {
-            sky = NO_SKY_LIGHT;
+        float sky = world.getDimension().hasSkyLight() ? skyLight(world, pos, true) : NO_SKY_LIGHT;
+        return 1 - smooth(DARK, BRIGHT, Math.max(block, sky));
+    }
+
+    /**
+     * Sky light at a position, 0-1, weighted by time of day and weather. Lightning brightens the sky
+     * for the dusk effect, but not for glare: flashing glare in a storm would strobe.
+     */
+    private static float skyLight(ClientWorld world, BlockPos pos, boolean withLightning) {
+        // getSkyBrightness goes from 0.2 (night) to 1.0 (day), lower in rain and storms.
+        float daylight = withLightning && world.getLightningTicksLeft() > 0 ? 1
+                : MathHelper.clamp((world.getSkyBrightness(1f) - 0.2f) / 0.8f, 0, 1);
+        return world.getLightLevel(LightType.SKY, pos) / 15f * daylight;
+    }
+
+    private static float smooth(float from, float to, float x) {
+        float t = MathHelper.clamp((x - from) / (to - from), 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
+    /**
+     * How strongly sunlight dazzles right now, 0 to 1: a little all the time in full sun, and much
+     * more while the eyes are still used to less light (the first seconds after leaving the dark).
+     */
+    public float daylightGlare(float tickDelta) {
+        if (shown == null) {
+            return 0;
         }
-        float light = Math.max(block, sky);
-        float t = MathHelper.clamp((light - DARK) / (BRIGHT - DARK), 0, 1);
-        return 1 - t * t * (3 - 2 * t);
+        float sun = sunlight.get(tickDelta);
+        float lasting = LASTING_GLARE * smooth(0.6f, 1.0f, sun);
+        float dazzle = Math.max(0, sun - adapted.get(tickDelta));
+        return MathHelper.clamp(glare.get(tickDelta) * shown.daylightGlare() * (lasting + dazzle), 0, 1);
+    }
+
+    /**
+     * The dazzle alone, 0 to 1: how much brighter the sun is than what the eyes are used to, times
+     * the animal's glare. It overexposes the whole view for the first seconds after leaving the dark,
+     * on top of {@link #daylightGlare}, which only washes out the bright parts.
+     */
+    public float daylightDazzle(float tickDelta) {
+        if (shown == null) {
+            return 0;
+        }
+        float dazzle = Math.max(0, sunlight.get(tickDelta) - adapted.get(tickDelta));
+        return MathHelper.clamp(glare.get(tickDelta) * shown.daylightGlare() * dazzle, 0, 1);
     }
 
     /** How far the colour filter (matrix and saturation) is applied, 0 to 1. */
@@ -269,6 +340,15 @@ public final class SenseState {
 
         boolean isOff() {
             return current <= 0;
+        }
+
+        float value() {
+            return current;
+        }
+
+        void set(float value) {
+            previous = value;
+            current = value;
         }
 
         void reset() {

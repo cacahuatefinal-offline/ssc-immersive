@@ -10,5 +10,6 @@
     "blue":  [-0.011820, 0.042940, 0.968881],
     "saturation": 0.8
   },
-  "dusk_colour_loss": 0.3
+  "dusk_colour_loss": 0.3,
+  "daylight_glare": 0.9
 }

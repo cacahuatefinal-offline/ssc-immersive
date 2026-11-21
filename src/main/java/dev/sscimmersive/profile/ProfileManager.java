@@ -89,9 +89,10 @@ public final class ProfileManager implements SimpleSynchronousResourceReloadList
             field = new AnimalProfile.ColourField(number(f, "lower_saturation", 1), number(f, "from", 0), number(f, "to", 1));
         }
         float dusk = number(json, "dusk_colour_loss", 0);
+        float glare = number(json, "daylight_glare", 0);
         Float fov = json.has("field_of_view") ? json.get("field_of_view").getAsFloat() : null;
         float night = number(json, "night_sight", 0);
-        return new AnimalProfile(name, matrix, saturation, field, dusk, fov, night);
+        return new AnimalProfile(name, matrix, saturation, field, dusk, glare, fov, night);
     }
 
     private static float number(JsonObject json, String key, float fallback) {

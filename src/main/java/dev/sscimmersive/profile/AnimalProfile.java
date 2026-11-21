@@ -9,11 +9,12 @@ import org.jetbrains.annotations.Nullable;
  * @param saturation     colour saturation after the matrix (1 = unchanged, below 1 = washed out, above 1 = richer)
  * @param colourField    colour that changes from the bottom of the view to the top, or null for none
  * @param duskColourLoss how much colour fades in the dark, 0 (none) to 1 (grey in full darkness)
+ * @param daylightGlare  how much bright sunlight dazzles, 0 (none) to 1 (strongest)
  * @param fieldOfView    the animal's field of view in degrees, or null to keep the player's own
  * @param nightSight     night vision strength, 0 (none) to 1 (like the potion)
  */
 public record AnimalProfile(String name, float @Nullable [] colourMatrix, float saturation,
-                            @Nullable ColourField colourField, float duskColourLoss,
+                            @Nullable ColourField colourField, float duskColourLoss, float daylightGlare,
                             @Nullable Float fieldOfView, float nightSight) {
     public static final float[] IDENTITY = {1, 0, 0, 0, 1, 0, 0, 0, 1};
 
