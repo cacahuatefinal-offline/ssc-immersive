@@ -1,0 +1,54 @@
+package dev.sscimmersive.config;
+
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.tooltip.Tooltip;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.CyclingButtonWidget;
+import net.minecraft.screen.ScreenTexts;
+import net.minecraft.text.Text;
+
+import java.util.function.Consumer;
+
+/** One on/off switch per effect. Opened from Mod Menu. */
+public class SensesConfigScreen extends Screen {
+    private final Screen parent;
+
+    public SensesConfigScreen(Screen parent) {
+        super(Text.translatable("ssc_immersive.config.title"));
+        this.parent = parent;
+    }
+
+    @Override
+    protected void init() {
+        SensesConfig config = SensesConfig.get();
+        int x = width / 2 - 100;
+        int y = height / 4;
+        toggle(x, y, "colour_vision", config.colourVision, v -> config.colourVision = v);
+        toggle(x, y + 24, "colour_field", config.colourField, v -> config.colourField = v);
+        toggle(x, y + 48, "dusk_colour", config.duskColour, v -> config.duskColour = v);
+        toggle(x, y + 72, "field_of_view", config.fieldOfView, v -> config.fieldOfView = v);
+        toggle(x, y + 96, "night_sight", config.nightSight, v -> config.nightSight = v);
+        addDrawableChild(ButtonWidget.builder(ScreenTexts.DONE, b -> close()).dimensions(x, y + 144, 200, 20).build());
+    }
+
+    private void toggle(int x, int y, String key, boolean value, Consumer<Boolean> setter) {
+        String base = "ssc_immersive.config." + key;
+        addDrawableChild(CyclingButtonWidget.onOffBuilder(value)
+                .tooltip(v -> Tooltip.of(Text.translatable(base + ".tooltip")))
+                .build(x, y, 200, 20, Text.translatable(base), (button, v) -> setter.accept(v)));
+    }
+
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        renderBackground(context);
+        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 20, 0xFFFFFF);
+        super.render(context, mouseX, mouseY, delta);
+    }
+
+    @Override
+    public void close() {
+        SensesConfig.save();
+        client.setScreen(parent);
+    }
+}

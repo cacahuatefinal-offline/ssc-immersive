@@ -1,0 +1,10 @@
+{
+  "_about": "Avali senses (bat final sub-form). Fictional and bird-like: real birds have four cones and see more colours than humans, so colours are richer here. Keeps its colour in the dark (no real data).",
+  "forms": [
+    "shape-shifter-curse:bat_3_sub_avali"
+  ],
+  "colour_vision": {
+    "_about": "No matrix: colours stay as they are, only richer.",
+    "saturation": 1.2
+  }
+}

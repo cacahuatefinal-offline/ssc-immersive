@@ -1,0 +1,17 @@
+{
+  "_about": "Feline senses: ocelot, feral cat. Two colour channels, washed out (few blue cones, poor colour tests), a wider view, very good night sight. Most colour lost in the dark (rod-rich night eyes).",
+  "groups": [
+    "shape-shifter-curse:ocelot_form",
+    "shape-shifter-curse:feral_cat_form"
+  ],
+  "colour_vision": {
+    "_about": "Red-green colour-blind (deuteranope) simulation, Machado et al. 2009: two cones, near 430-455 and 552-558 nm. See docs/ANIMAL_VISION.md.",
+    "red":   [0.367322, 0.860646, -0.227968],
+    "green": [0.280085, 0.672501,  0.047413],
+    "blue":  [-0.011820, 0.042940, 0.968881],
+    "saturation": 0.7
+  },
+  "dusk_colour_loss": 0.8,
+  "field_of_view": 85,
+  "night_sight": 0.7
+}

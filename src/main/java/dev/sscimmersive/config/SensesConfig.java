@@ -1,0 +1,52 @@
+package dev.sscimmersive.config;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import dev.sscimmersive.SscImmersiveClient;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/** The player's switches, one per effect. Saved in {@code config/ssc_immersive.json}. */
+public final class SensesConfig {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("ssc_immersive.json");
+    private static SensesConfig instance = new SensesConfig();
+
+    public boolean colourVision = true;
+    public boolean colourField = true;
+    public boolean duskColour = true;
+    public boolean fieldOfView = true;
+    public boolean nightSight = true;
+
+    public static SensesConfig get() {
+        return instance;
+    }
+
+    public static void load() {
+        if (Files.exists(FILE)) {
+            try (Reader reader = Files.newBufferedReader(FILE, StandardCharsets.UTF_8)) {
+                SensesConfig loaded = GSON.fromJson(reader, SensesConfig.class);
+                if (loaded != null) {
+                    instance = loaded;
+                }
+            } catch (Exception e) {
+                SscImmersiveClient.LOGGER.error("Could not read {}, using defaults", FILE, e);
+            }
+        }
+        save();
+    }
+
+    public static void save() {
+        try (Writer writer = Files.newBufferedWriter(FILE, StandardCharsets.UTF_8)) {
+            GSON.toJson(instance, writer);
+        } catch (IOException e) {
+            SscImmersiveClient.LOGGER.error("Could not save {}", FILE, e);
+        }
+    }
+}

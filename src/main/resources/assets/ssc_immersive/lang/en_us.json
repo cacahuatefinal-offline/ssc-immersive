@@ -1,0 +1,14 @@
+{
+  "ssc_immersive._draft_note": "[DRAFT] Every line in this file was written by Claude as a placeholder. Replace any of them.",
+  "ssc_immersive.config.title": "SSC-immersive: animal senses",
+  "ssc_immersive.config.colour_vision": "Colour vision",
+  "ssc_immersive.config.colour_vision.tooltip": "Your form changes which colours you can tell apart. A screen filter.",
+  "ssc_immersive.config.colour_field": "Colour across the view",
+  "ssc_immersive.config.colour_field.tooltip": "Some animals see colour in only part of their view: a rabbit sees most colour when looking up. A screen filter.",
+  "ssc_immersive.config.dusk_colour": "Colour fades in the dark",
+  "ssc_immersive.config.dusk_colour.tooltip": "Animals with night eyes lose colour in dim light, even when they see well in the dark. A screen filter.",
+  "ssc_immersive.config.field_of_view": "Field of view",
+  "ssc_immersive.config.field_of_view.tooltip": "Your form changes how wide you see. Turn off if FOV changes make you feel unwell.",
+  "ssc_immersive.config.night_sight": "Night sight",
+  "ssc_immersive.config.night_sight.tooltip": "Night animals see better in the dark. Off for forms that already give night vision."
+}

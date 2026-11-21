@@ -1,0 +1,153 @@
+plugins {
+    id 'fabric-loom' version '1.9-SNAPSHOT'
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+// Windows workaround: Java can't create AF_UNIX sockets under %TEMP%/AppData on this machine
+// ("Unable to establish loopback connection"), which breaks Netty in the game. Point
+// them at a project-local dir instead. Also applies to IntelliJ-generated run configs.
+def udsTmp = file("${rootDir}/.gradle/udstmp")
+udsTmp.mkdirs()
+
+// Dev-only screenshot run (src/screenshots): a second mod that only loads in the "screenshots"
+// run (gradlew runScreenshots). It builds a test scene, switches forms and saves screenshots.
+// It is never part of the mod jar.
+sourceSets {
+    screenshots {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
+loom {
+    accessWidenerPath = file("src/main/resources/ssc_immersive.accesswidener")
+    runConfigs.configureEach {
+        vmArg "-Djdk.net.unixdomain.tmpdir=${udsTmp.absolutePath}"
+    }
+    mods {
+        ssc_immersive { sourceSet sourceSets.main }
+        ssc_immersive_screenshots { sourceSet sourceSets.screenshots }
+    }
+    runs {
+        client {
+            programArgs "--username", "Dev"
+            runDir "run/client"
+        }
+        // Client-only mod; the server run exists for later multiplayer tests (needs the EULA first).
+        server {
+            runDir "run/server"
+        }
+        screenshots {
+            client()
+            configName = "Screenshots"
+            source sourceSets.screenshots
+            programArgs "--username", "Shots", "--width", "1280", "--height", "720"
+            vmArg "-Dsscimmersive.screenshots=true"
+            runDir "run/screenshots"
+        }
+    }
+}
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+            }
+        }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    // Apoli, Calio, Cardinal Components
+    maven {
+        name = 'Ladysnake Mods'
+        url = 'https://maven.ladysnake.org/releases'
+    }
+    maven {                                                          // GeckoLib, mclib
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content {
+            includeGroupByRegex("software\\.bernie.*")
+            includeGroup("com.eliotlash.mclib")
+        }
+    }
+    maven { url = 'https://maven.kosmx.dev/' }                       // PlayerAnimator
+    maven { url = 'https://maven.jamieswhiteshirt.com/libs-release' } // Reach Entity Attributes
+    maven { url = 'https://maven.shedaniel.me' }                     // Cloth Config
+    maven { url = 'https://maven.terraformersmc.com' }               // Mod Menu
+    maven { url = 'https://jitpack.io' }                             // Pehkui, KanosConfig, Apoli libs
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // Shape Shifter Curse: the official release jar from Modrinth (the same file players install).
+    modImplementation("maven.modrinth:shape-shifter-curse:${project.ssc_version}") { transitive = false }
+
+    // SSC's dependencies. Modrinth's POM lists none, and Loom can't use jar-in-jar
+    // libraries in the dev environment (they're in intermediary mappings), so
+    // everything SSC bundles or requires is declared here. None of these are
+    // `include`d: players get them from SSC / its deps.
+    modImplementation("com.github.Virtuoel:Pehkui:${project.pehkui_version}") {
+        exclude group: "net.fabricmc.fabric-api"
+    }
+    modImplementation("io.github.apace100:apoli:${project.apoli_version}") {
+        exclude group: "net.fabricmc.fabric-api"
+    }
+    modImplementation "software.bernie.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}"
+    implementation "com.eliotlash.mclib:mclib:${project.mclib_version}"
+    modImplementation "dev.kosmx.player-anim:player-animation-lib-fabric:${project.player_anim_version}"
+    modImplementation "com.jamieswhiteshirt:reach-entity-attributes:${project.reach_version}"
+
+    // Mod Menu: optional for players (it opens our settings screen); compile against its API only.
+    modCompileOnly("com.terraformersmc:modmenu:${project.modmenu_version}") {
+        exclude group: "net.fabricmc.fabric-api"
+    }
+    modLocalRuntime("com.terraformersmc:modmenu:${project.modmenu_version}") {
+        exclude group: "net.fabricmc.fabric-api"
+    }
+
+    // Dev-only: Sodium and Iris, so the test game can load shader packs (Options > Video Settings >
+    // Shader Packs). Never shipped and not required by the mod.
+    modLocalRuntime "maven.modrinth:sodium:${project.sodium_version}"
+    modLocalRuntime "maven.modrinth:iris:${project.iris_version}"
+    // The libraries Iris 1.7.6 bundles inside its jar (META-INF/jars), which the dev game can't
+    // load from there. Without them, selecting a shader pack crashes (NoClassDefFoundError).
+    localRuntime "org.anarres:jcpp:1.4.14"
+    localRuntime "io.github.douira:glsl-transformer:2.0.1"
+    localRuntime "org.antlr:antlr4-runtime:4.13.1"
+
+    // Dev-only: the sister project's built jar (forest wolf, sheep, bunny), when it exists, so its
+    // forms can be tested here. Never shipped.
+    def sisterJar = file("${rootDir}/../TestTF/build/libs/ssc-custom-transformations-0.1.0.jar")
+    if (sisterJar.exists()) {
+        modLocalRuntime files(sisterJar)
+    }
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = "UTF-8"
+    it.options.release = 17
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "ssc_immersive",
+  "version": "${version}",
+  "name": "SSC-immersive",
+  "description": "Animal senses for Shape Shifter Curse forms: colour vision, field of view, night sight and more.",
+  "authors": ["cacahuatefinal-offline"],
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.sscimmersive.SscImmersiveClient"],
+    "modmenu": ["dev.sscimmersive.config.ModMenuIntegration"]
+  },
+  "mixins": ["ssc_immersive.mixins.json"],
+  "accessWidener": "ssc_immersive.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "minecraft": "1.20.1",
+    "java": ">=17",
+    "fabric-api": "*",
+    "shape-shifter-curse": ">=1.10.0"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}

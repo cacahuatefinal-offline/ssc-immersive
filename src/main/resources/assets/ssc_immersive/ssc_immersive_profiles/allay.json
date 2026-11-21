@@ -1,0 +1,10 @@
+{
+  "_about": "Allay senses. Fictional and magical: richer colours, like the Avali for now. A placeholder until a design is chosen.",
+  "groups": [
+    "shape-shifter-curse:allay_form"
+  ],
+  "colour_vision": {
+    "_about": "No matrix: colours stay as they are, only richer.",
+    "saturation": 1.2
+  }
+}

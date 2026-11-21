@@ -1,0 +1,16 @@
+{
+  "_about": "Spider senses. UV and green receptors (jumping spiders), no red one: reds turn dark, weak colour overall. A wide view (many eyes), good night sight (SSC's final spider stage has its own).",
+  "groups": [
+    "shape-shifter-curse:spider_form"
+  ],
+  "colour_vision": {
+    "_about": "Red-blind (protanope) simulation, Machado et al. 2009: the second cone sits low (523-530 nm), so reds turn dark. See docs/ANIMAL_VISION.md.",
+    "red":   [0.152286, 1.052583, -0.204868],
+    "green": [0.114503, 0.786281,  0.099216],
+    "blue":  [-0.003882, -0.048116, 1.051998],
+    "saturation": 0.6
+  },
+  "dusk_colour_loss": 0.6,
+  "field_of_view": 90,
+  "night_sight": 0.5
+}

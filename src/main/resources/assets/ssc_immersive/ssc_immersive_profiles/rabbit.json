@@ -1,0 +1,21 @@
+{
+  "_about": "Rabbit senses. Two colour channels with the second cone low (523 nm), so reds turn dark. Blue cones are packed into a strip of the eye that looks up at the sky and scarce elsewhere, so colour fades toward the bottom of the view. Widest view (prey animal), normal night sight.",
+  "groups": [
+    "ssc_tf:bunny"
+  ],
+  "colour_vision": {
+    "_about": "Red-blind (protanope) simulation, Machado et al. 2009: the second cone sits low (523-530 nm), so reds turn dark. See docs/ANIMAL_VISION.md.",
+    "red":   [0.152286, 1.052583, -0.204868],
+    "green": [0.114503, 0.786281,  0.099216],
+    "blue":  [-0.003882, -0.048116, 1.051998],
+    "saturation": 0.9
+  },
+  "colour_field": {
+    "_about": "Screen heights: 0 = bottom, 1 = top. Below 'from' the colour is multiplied by lower_saturation; above 'to' it is full.",
+    "lower_saturation": 0.3,
+    "from": 0.3,
+    "to": 0.9
+  },
+  "dusk_colour_loss": 0.6,
+  "field_of_view": 100
+}

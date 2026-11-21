@@ -1,0 +1,14 @@
+{
+  "_about": "Axolotl senses (data from its relative, the tiger salamander). Cones at UV, 444 and 610 nm: reds look light rather than dark, but red, orange, yellow and green still differ only in brightness. Its green rods share the blue cone's pigment, which lets frogs tell blue from green almost in the dark, so it keeps the most colour at dusk.",
+  "groups": [
+    "shape-shifter-curse:axolotl_form"
+  ],
+  "colour_vision": {
+    "_about": "The red-green simulation with more weight on red, by the ratio the cone model gives (tools/animal-vision).",
+    "red":   [0.710, 0.518, -0.228],
+    "green": [0.544, 0.408,  0.047],
+    "blue":  [-0.011820, 0.042940, 0.968881],
+    "saturation": 0.8
+  },
+  "dusk_colour_loss": 0.3
+}

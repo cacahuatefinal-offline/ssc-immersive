@@ -1,0 +1,15 @@
+{
+  "_about": "Weasel senses: SSC's marbled polecat (snow fox final sub-form). Same two cones as a dog but only 1 blue cone in 15 (ferret data), so weaker colour; good night sight.",
+  "forms": [
+    "shape-shifter-curse:snow_fox_3_sub_marbled_polecat"
+  ],
+  "colour_vision": {
+    "_about": "Red-green colour-blind (deuteranope) simulation, Machado et al. 2009: two cones, near 430-455 and 552-558 nm. See docs/ANIMAL_VISION.md.",
+    "red":   [0.367322, 0.860646, -0.227968],
+    "green": [0.280085, 0.672501,  0.047413],
+    "blue":  [-0.011820, 0.042940, 0.968881],
+    "saturation": 0.8
+  },
+  "dusk_colour_loss": 0.7,
+  "night_sight": 0.5
+}
