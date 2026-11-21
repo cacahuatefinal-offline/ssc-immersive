@@ -62,6 +62,7 @@ public final class SenseState {
     private final Fader fov = new Fader();
     private final Fader night = new Fader();
     private final Fader glare = new Fader();
+    private final Fader hearing = new Fader();
     /** 0 in daylight or bright light, 1 in darkness; follows the light at the player's eyes slowly. */
     private final Fader darkness = new Fader();
     /** Sunlight at the player's eyes, 0-1 (sky light by time of day and weather; no lightning flashes). */
@@ -91,6 +92,7 @@ public final class SenseState {
             fov.reset();
             night.reset();
             glare.reset();
+            hearing.reset();
             darkness.reset();
             sunlight.reset();
             adapted.reset();
@@ -135,6 +137,7 @@ public final class SenseState {
         fov.keep();
         night.keep();
         glare.keep();
+        hearing.keep();
         if (hold > 0) {
             hold--;
             return;
@@ -146,15 +149,16 @@ public final class SenseState {
         AnimalProfile profile = form == null ? null : ProfileManager.INSTANCE.find(form);
         if (profile != shown) {
             // Another animal (or none): fade the old senses out completely before showing the new ones.
-            if (colour.isOff() && field.isOff() && dusk.isOff() && fov.isOff() && night.isOff() && glare.isOff()) {
+            if (colour.isOff() && field.isOff() && dusk.isOff() && fov.isOff() && night.isOff() && glare.isOff()
+                    && hearing.isOff()) {
                 shown = profile;
             } else {
-                stepAll(0, 0, 0, 0, 0, 0);
+                stepAll(0, 0, 0, 0, 0, 0, 0);
                 return;
             }
         }
         if (shown == null) {
-            stepAll(0, 0, 0, 0, 0, 0);
+            stepAll(0, 0, 0, 0, 0, 0, 0);
             return;
         }
         SensesConfig config = SensesConfig.get();
@@ -168,11 +172,12 @@ public final class SenseState {
         boolean ownNightVision = SscBridge.hasOwnNightVision(player) || player.hasStatusEffect(StatusEffects.NIGHT_VISION);
         float nightTarget = config.nightSight && !ownNightVision ? shown.nightSight() * strength : 0;
         float glareTarget = config.daylightGlare && shown.daylightGlare() > 0 ? strength : 0;
-        stepAll(colourTarget, fieldTarget, duskTarget, fovTarget, nightTarget, glareTarget);
+        float hearingTarget = config.keenHearing && shown.keenHearing() != null ? strength : 0;
+        stepAll(colourTarget, fieldTarget, duskTarget, fovTarget, nightTarget, glareTarget, hearingTarget);
     }
 
     private void stepAll(float colourTarget, float fieldTarget, float duskTarget, float fovTarget, float nightTarget,
-                         float glareTarget) {
+                         float glareTarget, float hearingTarget) {
         float step = 1f / FADE_TICKS;
         colour.step(colourTarget, step);
         field.step(fieldTarget, step);
@@ -180,6 +185,7 @@ public final class SenseState {
         fov.step(fovTarget, step);
         night.step(nightTarget, step);
         glare.step(glareTarget, step);
+        hearing.step(hearingTarget, step);
     }
 
     /**
@@ -254,6 +260,16 @@ public final class SenseState {
         }
         float dazzle = Math.max(0, sunlight.get(tickDelta) - adapted.get(tickDelta));
         return MathHelper.clamp(glare.get(tickDelta) * shown.daylightGlare() * dazzle, 0, 1);
+    }
+
+    /** The shown profile's hearing, or null for normal hearing. */
+    public AnimalProfile.@Nullable KeenHearing keenHearing() {
+        return shown == null ? null : shown.keenHearing();
+    }
+
+    /** How far keen hearing is applied right now (stage, instinct, fading), 0 to 1. */
+    public float keenHearingStrength() {
+        return hearing.value();
     }
 
     /** How far the colour filter (matrix and saturation) is applied, 0 to 1. */

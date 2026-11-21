@@ -10,13 +10,24 @@ import org.jetbrains.annotations.Nullable;
  * @param colourField    colour that changes from the bottom of the view to the top, or null for none
  * @param duskColourLoss how much colour fades in the dark, 0 (none) to 1 (grey in full darkness)
  * @param daylightGlare  how much bright sunlight dazzles, 0 (none) to 1 (strongest)
+ * @param keenHearing    how much better the animal hears nearby creatures, or null for normal hearing
  * @param fieldOfView    the animal's field of view in degrees, or null to keep the player's own
  * @param nightSight     night vision strength, 0 (none) to 1 (like the potion)
  */
 public record AnimalProfile(String name, float @Nullable [] colourMatrix, float saturation,
                             @Nullable ColourField colourField, float duskColourLoss, float daylightGlare,
-                            @Nullable Float fieldOfView, float nightSight) {
+                            @Nullable KeenHearing keenHearing, @Nullable Float fieldOfView, float nightSight) {
     public static final float[] IDENTITY = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+
+    /**
+     * Better hearing of creatures (mobs and other players). At full strength (1), their sounds carry
+     * twice as far and quiet ones are twice as loud (never above full volume).
+     *
+     * @param strength      0 (normal hearing) to 1
+     * @param footstepsOnly only footsteps, felt as vibrations (spiders)
+     */
+    public record KeenHearing(float strength, boolean footstepsOnly) {
+    }
 
     /**
      * Colour in part of the view only. Below {@code from} (screen height, 0 = bottom, 1 = top) the

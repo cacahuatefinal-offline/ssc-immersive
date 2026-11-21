@@ -22,24 +22,28 @@ public class SensesConfigScreen extends Screen {
     @Override
     protected void init() {
         SensesConfig config = SensesConfig.get();
-        int x = width / 2 - 100;
-        // Seven switches and Done: 196 pixels tall, centred but below the title, so it fits small windows.
-        int y = Math.max(32, (height - 196) / 2);
-        toggle(x, y, "colour_vision", config.colourVision, v -> config.colourVision = v);
-        toggle(x, y + 24, "colour_field", config.colourField, v -> config.colourField = v);
-        toggle(x, y + 48, "dusk_colour", config.duskColour, v -> config.duskColour = v);
-        toggle(x, y + 72, "daylight_glare", config.daylightGlare, v -> config.daylightGlare = v);
-        toggle(x, y + 96, "field_of_view", config.fieldOfView, v -> config.fieldOfView = v);
-        toggle(x, y + 120, "night_sight", config.nightSight, v -> config.nightSight = v);
-        toggle(x, y + 144, "instinct_growth", config.instinctGrowth, v -> config.instinctGrowth = v);
-        addDrawableChild(ButtonWidget.builder(ScreenTexts.DONE, b -> close()).dimensions(x, y + 176, 200, 20).build());
+        // Two columns of four switches, then Done: 124 pixels tall, so it fits small windows.
+        int left = width / 2 - 195;
+        int right = width / 2 + 5;
+        int y = Math.max(36, (height - 124) / 2);
+        // Sight: colour and light.
+        toggle(left, y, "colour_vision", config.colourVision, v -> config.colourVision = v);
+        toggle(left, y + 24, "colour_field", config.colourField, v -> config.colourField = v);
+        toggle(left, y + 48, "dusk_colour", config.duskColour, v -> config.duskColour = v);
+        toggle(left, y + 72, "daylight_glare", config.daylightGlare, v -> config.daylightGlare = v);
+        // View, the other senses, and how they grow.
+        toggle(right, y, "field_of_view", config.fieldOfView, v -> config.fieldOfView = v);
+        toggle(right, y + 24, "night_sight", config.nightSight, v -> config.nightSight = v);
+        toggle(right, y + 48, "keen_hearing", config.keenHearing, v -> config.keenHearing = v);
+        toggle(right, y + 72, "instinct_growth", config.instinctGrowth, v -> config.instinctGrowth = v);
+        addDrawableChild(ButtonWidget.builder(ScreenTexts.DONE, b -> close()).dimensions(width / 2 - 100, y + 104, 200, 20).build());
     }
 
     private void toggle(int x, int y, String key, boolean value, Consumer<Boolean> setter) {
         String base = "ssc_immersive.config." + key;
         addDrawableChild(CyclingButtonWidget.onOffBuilder(value)
                 .tooltip(v -> Tooltip.of(Text.translatable(base + ".tooltip")))
-                .build(x, y, 200, 20, Text.translatable(base), (button, v) -> setter.accept(v)));
+                .build(x, y, 190, 20, Text.translatable(base), (button, v) -> setter.accept(v)));
     }
 
     @Override

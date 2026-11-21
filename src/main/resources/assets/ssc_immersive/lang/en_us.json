@@ -13,6 +13,8 @@
   "ssc_immersive.config.field_of_view.tooltip": "Your form changes how wide you see. Turn off if FOV changes make you feel unwell.",
   "ssc_immersive.config.night_sight": "Night sight",
   "ssc_immersive.config.night_sight.tooltip": "Night animals see better in the dark. Off for forms that already give night vision.",
+  "ssc_immersive.config.keen_hearing": "Keen hearing",
+  "ssc_immersive.config.keen_hearing.tooltip": "Animals with sharp ears hear nearby creatures more clearly: footsteps, growls and other sounds carry farther. Tip: Minecraft's Directional Audio (Music & Sounds) helps tell front from behind with headphones.",
   "ssc_immersive.config.instinct_growth": "Senses grow with instinct",
   "ssc_immersive.config.instinct_growth.tooltip": "As your instinct bar fills, your senses slowly become those of your next stage. Off: they change only when you transform."
 }

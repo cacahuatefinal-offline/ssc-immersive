@@ -15,6 +15,7 @@
   },
   "dusk_colour_loss": 0.6,
   "daylight_glare": 0.6,
+  "keen_hearing": { "strength": 0.6 },
   "field_of_view": 80,
   "night_sight": 0.5
 }

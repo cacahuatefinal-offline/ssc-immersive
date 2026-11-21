@@ -90,9 +90,15 @@ public final class ProfileManager implements SimpleSynchronousResourceReloadList
         }
         float dusk = number(json, "dusk_colour_loss", 0);
         float glare = number(json, "daylight_glare", 0);
+        AnimalProfile.KeenHearing hearing = null;
+        if (json.has("keen_hearing")) {
+            JsonObject h = json.getAsJsonObject("keen_hearing");
+            boolean footstepsOnly = h.has("footsteps_only") && h.get("footsteps_only").getAsBoolean();
+            hearing = new AnimalProfile.KeenHearing(number(h, "strength", 0), footstepsOnly);
+        }
         Float fov = json.has("field_of_view") ? json.get("field_of_view").getAsFloat() : null;
         float night = number(json, "night_sight", 0);
-        return new AnimalProfile(name, matrix, saturation, field, dusk, glare, fov, night);
+        return new AnimalProfile(name, matrix, saturation, field, dusk, glare, hearing, fov, night);
     }
 
     private static float number(JsonObject json, String key, float fallback) {
