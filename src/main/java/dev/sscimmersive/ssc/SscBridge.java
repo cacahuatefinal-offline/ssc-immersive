@@ -4,9 +4,13 @@ import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.NightVisionPower;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
+import net.onixary.shapeShifterCurseFabric.data.StaticParams;
 import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.IFormGroup;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -45,6 +49,23 @@ public final class SscBridge {
             }
         }
         return new FormInfo(form.getFormID(), group == null ? null : group.getGroupID(), tier, stage, stages);
+    }
+
+    /**
+     * The local player's instinct, 0 to 1. SSC sends the value and its rate from the server and the
+     * client counts forward between updates (the same number SSC's instinct bar shows).
+     */
+    public static float localInstinct() {
+        return MathHelper.clamp(InstinctUtils.getNowInstinct() / StaticParams.INSTINCT_MAX, 0, 1);
+    }
+
+    /**
+     * True while SSC's transformation runs for the local player: from the start of its screen
+     * effect, through the form change in the middle, to the end of the fade-out. SSC resets
+     * instinct to 0 at the start, before the form changes.
+     */
+    public static boolean localTransforming() {
+        return TransformManager.transformTimer >= 0;
     }
 
     /** True when an Apoli power (from the form or anything else) gives this player night vision, even if it is paused right now. */

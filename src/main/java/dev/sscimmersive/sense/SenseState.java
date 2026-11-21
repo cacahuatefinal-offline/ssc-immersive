@@ -18,9 +18,15 @@ import org.jetbrains.annotations.Nullable;
  * What the local player's senses are right now. Updated every client tick from their SSC form and
  * animal profile; the renderers and mixins only read it.
  *
+ * <p>Strength comes from the stage and grows with instinct: from this stage's share toward the next
+ * stage's as the instinct bar fills, so the senses are already at the next stage's strength when SSC
+ * transforms the player at full instinct.
+ *
  * <p>Every effect fades: after a form change it waits for SSC's own transformation effect to end
- * ({@link #HOLD_TICKS}), then blends to the new strength over {@link #FADE_TICKS}. Switching an
- * effect on or off in the settings fades too, without the wait.
+ * ({@link #HOLD_TICKS}), then blends to the new strength over {@link #FADE_TICKS}. While SSC's
+ * transformation runs, everything stays still (SSC resets instinct to 0 before the form changes,
+ * which would otherwise dip the senses). Switching an effect on or off in the settings fades too,
+ * without the wait.
  */
 public final class SenseState {
     public static final SenseState INSTANCE = new SenseState();
@@ -51,6 +57,8 @@ public final class SenseState {
     private @Nullable Identifier lastForm;
     private int hold;
     private @Nullable SscBridge.FormInfo lastInfo;
+    /** The instinct (0-1) used on the last tick, for tests and debugging. */
+    private float lastInstinct;
 
     private SenseState() {
     }
@@ -67,6 +75,7 @@ public final class SenseState {
             shown = null;
             lastForm = null;
             lastInfo = null;
+            lastInstinct = 0;
             hold = 0;
             return;
         }
@@ -94,6 +103,9 @@ public final class SenseState {
             hold--;
             return;
         }
+        if (SscBridge.localTransforming()) {
+            return;
+        }
 
         AnimalProfile profile = form == null ? null : ProfileManager.INSTANCE.find(form);
         if (profile != shown) {
@@ -110,7 +122,8 @@ public final class SenseState {
             return;
         }
         SensesConfig config = SensesConfig.get();
-        float strength = stageStrength(form.stage(), form.stages());
+        lastInstinct = config.instinctGrowth ? SscBridge.localInstinct() : 0;
+        float strength = strength(form.stage(), form.stages(), lastInstinct);
         float colourTarget = config.colourVision && shown.colourMatrix() != null ? strength : 0;
         float fieldTarget = config.colourField && shown.colourField() != null ? strength : 0;
         float duskTarget = config.duskColour && shown.duskColourLoss() > 0 ? strength : 0;
@@ -128,6 +141,18 @@ public final class SenseState {
         dusk.step(duskTarget, step);
         fov.step(fovTarget, step);
         night.step(nightTarget, step);
+    }
+
+    /**
+     * Share of the full effect for a stage and instinct (0-1): this stage's share, moving toward
+     * the next stage's as instinct fills. The final stage has nothing to grow toward.
+     */
+    static float strength(int stage, int stages, float instinct) {
+        float base = stageStrength(stage, stages);
+        if (stage + 1 >= stages) {
+            return base;
+        }
+        return base + (stageStrength(stage + 1, stages) - base) * MathHelper.clamp(instinct, 0, 1);
     }
 
     static float stageStrength(int stage, int stages) {
@@ -209,6 +234,11 @@ public final class SenseState {
     /** Night sight strength, 0 to 1, as the night vision potion's strength. */
     public float nightSight(float tickDelta) {
         return night.get(tickDelta);
+    }
+
+    /** For tests and debugging: the instinct (0-1) used on the last tick, 0 when instinct growth is off. */
+    public float instinct() {
+        return lastInstinct;
     }
 
     /** For tests and debugging: the form seen on the last tick. */

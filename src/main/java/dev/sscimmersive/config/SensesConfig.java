@@ -23,6 +23,8 @@ public final class SensesConfig {
     public boolean duskColour = true;
     public boolean fieldOfView = true;
     public boolean nightSight = true;
+    /** Senses grow with the instinct bar between stages (off: they change only when the stage changes). */
+    public boolean instinctGrowth = true;
 
     public static SensesConfig get() {
         return instance;

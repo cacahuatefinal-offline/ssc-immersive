@@ -10,5 +10,7 @@
   "ssc_immersive.config.field_of_view": "Field of view",
   "ssc_immersive.config.field_of_view.tooltip": "Your form changes how wide you see. Turn off if FOV changes make you feel unwell.",
   "ssc_immersive.config.night_sight": "Night sight",
-  "ssc_immersive.config.night_sight.tooltip": "Night animals see better in the dark. Off for forms that already give night vision."
+  "ssc_immersive.config.night_sight.tooltip": "Night animals see better in the dark. Off for forms that already give night vision.",
+  "ssc_immersive.config.instinct_growth": "Senses grow with instinct",
+  "ssc_immersive.config.instinct_growth.tooltip": "As your instinct bar fills, your senses slowly become those of your next stage. Off: they change only when you transform."
 }

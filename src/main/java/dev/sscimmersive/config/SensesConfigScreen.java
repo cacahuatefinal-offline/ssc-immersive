@@ -23,13 +23,15 @@ public class SensesConfigScreen extends Screen {
     protected void init() {
         SensesConfig config = SensesConfig.get();
         int x = width / 2 - 100;
-        int y = height / 4;
+        // Six switches and Done: 172 pixels tall, centred but below the title, so it fits small windows.
+        int y = Math.max(36, (height - 172) / 2);
         toggle(x, y, "colour_vision", config.colourVision, v -> config.colourVision = v);
         toggle(x, y + 24, "colour_field", config.colourField, v -> config.colourField = v);
         toggle(x, y + 48, "dusk_colour", config.duskColour, v -> config.duskColour = v);
         toggle(x, y + 72, "field_of_view", config.fieldOfView, v -> config.fieldOfView = v);
         toggle(x, y + 96, "night_sight", config.nightSight, v -> config.nightSight = v);
-        addDrawableChild(ButtonWidget.builder(ScreenTexts.DONE, b -> close()).dimensions(x, y + 144, 200, 20).build());
+        toggle(x, y + 120, "instinct_growth", config.instinctGrowth, v -> config.instinctGrowth = v);
+        addDrawableChild(ButtonWidget.builder(ScreenTexts.DONE, b -> close()).dimensions(x, y + 152, 200, 20).build());
     }
 
     private void toggle(int x, int y, String key, boolean value, Consumer<Boolean> setter) {
