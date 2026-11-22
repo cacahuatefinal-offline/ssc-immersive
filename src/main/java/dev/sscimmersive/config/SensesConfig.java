@@ -25,6 +25,8 @@ public final class SensesConfig {
     public boolean nightSight = true;
     public boolean daylightGlare = true;
     public boolean keenHearing = true;
+    public boolean dryingHaze = true;
+    public boolean waterEyes = true;
     /** Senses grow with the instinct bar between stages (off: they change only when the stage changes). */
     public boolean instinctGrowth = true;
 

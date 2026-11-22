@@ -32,6 +32,7 @@ public final class ColourVisionRenderer {
     private static GlUniform fieldEnd;
     private static GlUniform glareUniform;
     private static GlUniform dazzleUniform;
+    private static GlUniform hazeUniform;
     private static boolean failed;
     private static int width = -1;
     private static int height = -1;
@@ -49,7 +50,8 @@ public final class ColourVisionRenderer {
         float fieldStrength = senses.colourFieldStrength(tickDelta);
         float dusk = senses.duskColourLoss(tickDelta);
         float glare = senses.daylightGlare(tickDelta);
-        if (strength <= 0.001f && fieldStrength <= 0.001f && dusk <= 0.001f && glare <= 0.001f) {
+        float haze = senses.dryingHaze(tickDelta);
+        if (strength <= 0.001f && fieldStrength <= 0.001f && dusk <= 0.001f && glare <= 0.001f && haze <= 0.001f) {
             return;
         }
         if (!ensureProcessor(client)) {
@@ -89,6 +91,7 @@ public final class ColourVisionRenderer {
         lowerSaturation.set(bottom);
         glareUniform.set(glare);
         dazzleUniform.set(senses.daylightDazzle(tickDelta));
+        hazeUniform.set(haze);
 
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
@@ -124,11 +127,13 @@ public final class ColourVisionRenderer {
                     fieldEnd = pass.getProgram().getUniformByName("FieldEnd");
                     glareUniform = pass.getProgram().getUniformByName("Glare");
                     dazzleUniform = pass.getProgram().getUniformByName("Dazzle");
+                    hazeUniform = pass.getProgram().getUniformByName("Haze");
                     break;
                 }
             }
             if (red == null || green == null || blue == null || saturation == null || lowerSaturation == null
-                    || fieldStart == null || fieldEnd == null || glareUniform == null || dazzleUniform == null) {
+                    || fieldStart == null || fieldEnd == null || glareUniform == null || dazzleUniform == null
+                    || hazeUniform == null) {
                 throw new IllegalStateException("animal vision shader uniforms not found");
             }
             return true;
@@ -148,7 +153,8 @@ public final class ColourVisionRenderer {
             processor.close();
         }
         processor = null;
-        red = green = blue = saturation = lowerSaturation = fieldStart = fieldEnd = glareUniform = dazzleUniform = null;
+        red = green = blue = saturation = lowerSaturation = fieldStart = fieldEnd = glareUniform = dazzleUniform
+                = hazeUniform = null;
         failed = false;
     }
 }

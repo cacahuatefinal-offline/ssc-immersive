@@ -55,6 +55,10 @@ public final class SenseState {
     private static final int DARK_ADAPT_TICKS = 30 * 20;
     /** Glare that stays in full sun once the eyes have adapted, as a share of the full dazzle. */
     private static final float LASTING_GLARE = 0.25f;
+    /** The drying haze follows the air bubbles smoothly over half a second. */
+    private static final int DRYNESS_TICKS = 10;
+    /** Water eyes see this much farther underwater at full strength (on top of a clear view at once). */
+    private static final float WATER_EYES_FOG = 0.5f;
 
     private final Fader colour = new Fader();
     private final Fader field = new Fader();
@@ -63,6 +67,10 @@ public final class SenseState {
     private final Fader night = new Fader();
     private final Fader glare = new Fader();
     private final Fader hearing = new Fader();
+    private final Fader drying = new Fader();
+    private final Fader waterEyes = new Fader();
+    /** 0 when moist, 1 when dried out: the air bubbles missing while out of water. */
+    private final Fader dryness = new Fader();
     /** 0 in daylight or bright light, 1 in darkness; follows the light at the player's eyes slowly. */
     private final Fader darkness = new Fader();
     /** Sunlight at the player's eyes, 0-1 (sky light by time of day and weather; no lightning flashes). */
@@ -93,6 +101,9 @@ public final class SenseState {
             night.reset();
             glare.reset();
             hearing.reset();
+            drying.reset();
+            waterEyes.reset();
+            dryness.reset();
             darkness.reset();
             sunlight.reset();
             adapted.reset();
@@ -121,6 +132,12 @@ public final class SenseState {
         }
         sunlight.step(sun, 1f / SUN_TICKS);
         adapted.step(sunlight.value(), adapted.value() < sunlight.value() ? 1f / LIGHT_ADAPT_TICKS : 1f / DARK_ADAPT_TICKS);
+        // Out of water, missing air bubbles mean drying out (SSC's axolotl breathes water: its air
+        // drains on land and refills in water). Underwater, missing air is drowning, not drying.
+        float dry = player.isSubmergedInWater() || player.getMaxAir() <= 0 ? 0
+                : 1 - player.getAir() / (float) player.getMaxAir();
+        dryness.keep();
+        dryness.step(MathHelper.clamp(dry, 0, 1), 1f / DRYNESS_TICKS);
 
         SscBridge.FormInfo form = SscBridge.form(player);
         lastInfo = form;
@@ -138,6 +155,8 @@ public final class SenseState {
         night.keep();
         glare.keep();
         hearing.keep();
+        drying.keep();
+        waterEyes.keep();
         if (hold > 0) {
             hold--;
             return;
@@ -150,15 +169,15 @@ public final class SenseState {
         if (profile != shown) {
             // Another animal (or none): fade the old senses out completely before showing the new ones.
             if (colour.isOff() && field.isOff() && dusk.isOff() && fov.isOff() && night.isOff() && glare.isOff()
-                    && hearing.isOff()) {
+                    && hearing.isOff() && drying.isOff() && waterEyes.isOff()) {
                 shown = profile;
             } else {
-                stepAll(0, 0, 0, 0, 0, 0, 0);
+                stepAll(0, 0, 0, 0, 0, 0, 0, 0, 0);
                 return;
             }
         }
         if (shown == null) {
-            stepAll(0, 0, 0, 0, 0, 0, 0);
+            stepAll(0, 0, 0, 0, 0, 0, 0, 0, 0);
             return;
         }
         SensesConfig config = SensesConfig.get();
@@ -173,11 +192,14 @@ public final class SenseState {
         float nightTarget = config.nightSight && !ownNightVision ? shown.nightSight() * strength : 0;
         float glareTarget = config.daylightGlare && shown.daylightGlare() > 0 ? strength : 0;
         float hearingTarget = config.keenHearing && shown.keenHearing() != null ? strength : 0;
-        stepAll(colourTarget, fieldTarget, duskTarget, fovTarget, nightTarget, glareTarget, hearingTarget);
+        float dryingTarget = config.dryingHaze && shown.dryingHaze() > 0 ? strength : 0;
+        float waterEyesTarget = config.waterEyes && shown.waterEyes() > 0 ? strength : 0;
+        stepAll(colourTarget, fieldTarget, duskTarget, fovTarget, nightTarget, glareTarget, hearingTarget,
+                dryingTarget, waterEyesTarget);
     }
 
     private void stepAll(float colourTarget, float fieldTarget, float duskTarget, float fovTarget, float nightTarget,
-                         float glareTarget, float hearingTarget) {
+                         float glareTarget, float hearingTarget, float dryingTarget, float waterEyesTarget) {
         float step = 1f / FADE_TICKS;
         colour.step(colourTarget, step);
         field.step(fieldTarget, step);
@@ -186,6 +208,8 @@ public final class SenseState {
         night.step(nightTarget, step);
         glare.step(glareTarget, step);
         hearing.step(hearingTarget, step);
+        drying.step(dryingTarget, step);
+        waterEyes.step(waterEyesTarget, step);
     }
 
     /**
@@ -260,6 +284,29 @@ public final class SenseState {
         }
         float dazzle = Math.max(0, sunlight.get(tickDelta) - adapted.get(tickDelta));
         return MathHelper.clamp(glare.get(tickDelta) * shown.daylightGlare() * dazzle, 0, 1);
+    }
+
+    /** How hazy the view is from drying out right now, 0 (moist, or no drying for this animal) to 1. */
+    public float dryingHaze(float tickDelta) {
+        if (shown == null) {
+            return 0;
+        }
+        return MathHelper.clamp(drying.get(tickDelta) * shown.dryingHaze() * dryness.get(tickDelta), 0, 1);
+    }
+
+    /** For tests and debugging: 0 (moist) to 1 (dried out), from the air bubbles while out of water. */
+    public float dryness(float tickDelta) {
+        return dryness.get(tickDelta);
+    }
+
+    /** How water-adapted the eyes are right now, 0 (normal) to 1: underwater visibility is full at once. */
+    public float waterEyes() {
+        return shown == null ? 0 : MathHelper.clamp(waterEyes.value() * shown.waterEyes(), 0, 1);
+    }
+
+    /** How much farther water fog reaches with water eyes: 1 = normal. */
+    public float waterFogFactor() {
+        return 1 + WATER_EYES_FOG * waterEyes();
     }
 
     /** The shown profile's hearing, or null for normal hearing. */

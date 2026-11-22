@@ -96,9 +96,11 @@ public final class ProfileManager implements SimpleSynchronousResourceReloadList
             boolean footstepsOnly = h.has("footsteps_only") && h.get("footsteps_only").getAsBoolean();
             hearing = new AnimalProfile.KeenHearing(number(h, "strength", 0), footstepsOnly);
         }
+        float drying = number(json, "drying_haze", 0);
+        float waterEyes = number(json, "water_eyes", 0);
         Float fov = json.has("field_of_view") ? json.get("field_of_view").getAsFloat() : null;
         float night = number(json, "night_sight", 0);
-        return new AnimalProfile(name, matrix, saturation, field, dusk, glare, hearing, fov, night);
+        return new AnimalProfile(name, matrix, saturation, field, dusk, glare, hearing, drying, waterEyes, fov, night);
     }
 
     private static float number(JsonObject json, String key, float fallback) {

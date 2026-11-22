@@ -22,21 +22,23 @@ public class SensesConfigScreen extends Screen {
     @Override
     protected void init() {
         SensesConfig config = SensesConfig.get();
-        // Two columns of four switches, then Done: 124 pixels tall, so it fits small windows.
+        // Two columns of five switches, then Done: 148 pixels tall, so it fits small windows.
         int left = width / 2 - 195;
         int right = width / 2 + 5;
-        int y = Math.max(36, (height - 124) / 2);
+        int y = Math.max(36, (height - 148) / 2);
         // Sight: colour and light.
         toggle(left, y, "colour_vision", config.colourVision, v -> config.colourVision = v);
         toggle(left, y + 24, "colour_field", config.colourField, v -> config.colourField = v);
         toggle(left, y + 48, "dusk_colour", config.duskColour, v -> config.duskColour = v);
         toggle(left, y + 72, "daylight_glare", config.daylightGlare, v -> config.daylightGlare = v);
+        toggle(left, y + 96, "drying_haze", config.dryingHaze, v -> config.dryingHaze = v);
         // View, the other senses, and how they grow.
         toggle(right, y, "field_of_view", config.fieldOfView, v -> config.fieldOfView = v);
         toggle(right, y + 24, "night_sight", config.nightSight, v -> config.nightSight = v);
-        toggle(right, y + 48, "keen_hearing", config.keenHearing, v -> config.keenHearing = v);
-        toggle(right, y + 72, "instinct_growth", config.instinctGrowth, v -> config.instinctGrowth = v);
-        addDrawableChild(ButtonWidget.builder(ScreenTexts.DONE, b -> close()).dimensions(width / 2 - 100, y + 104, 200, 20).build());
+        toggle(right, y + 48, "water_eyes", config.waterEyes, v -> config.waterEyes = v);
+        toggle(right, y + 72, "keen_hearing", config.keenHearing, v -> config.keenHearing = v);
+        toggle(right, y + 96, "instinct_growth", config.instinctGrowth, v -> config.instinctGrowth = v);
+        addDrawableChild(ButtonWidget.builder(ScreenTexts.DONE, b -> close()).dimensions(width / 2 - 100, y + 128, 200, 20).build());
     }
 
     private void toggle(int x, int y, String key, boolean value, Consumer<Boolean> setter) {

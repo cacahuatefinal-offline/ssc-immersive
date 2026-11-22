@@ -26,6 +26,8 @@ uniform float FieldEnd;
 uniform float Glare;
 // Dazzle just after leaving the dark, 0 to 1: overexposes the whole view.
 uniform float Dazzle;
+// Drying out on land, 0 to 1: a pale veil (stronger toward the edges) and duller colours.
+uniform float Haze;
 
 out vec4 fragColor;
 
@@ -65,6 +67,14 @@ void main() {
     float saturation = mix(LowerSaturation, Saturation, field);
     float luma = dot(outColor, LUMA);
     outColor = (outColor - luma) * saturation + luma;
+
+    if (Haze > 0.0) {
+        float edge = min(1.0, length((texCoord - 0.5) * 2.0) / 1.2);
+        float veil = Haze * (0.18 + 0.32 * edge * edge);
+        float hazeLuma = dot(outColor, LUMA);
+        outColor = mix(vec3(hazeLuma), outColor, 1.0 - 0.5 * Haze);
+        outColor = mix(outColor, vec3(0.80, 0.82, 0.80), veil);
+    }
 
     fragColor = vec4(clamp(outColor, 0.0, 1.0), 1.0);
 }

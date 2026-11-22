@@ -11,5 +11,7 @@
     "saturation": 0.8
   },
   "dusk_colour_loss": 0.3,
-  "daylight_glare": 0.9
+  "daylight_glare": 0.9,
+  "drying_haze": 1.0,
+  "water_eyes": 1.0
 }

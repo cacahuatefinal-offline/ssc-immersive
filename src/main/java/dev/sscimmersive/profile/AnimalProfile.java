@@ -11,12 +11,17 @@ import org.jetbrains.annotations.Nullable;
  * @param duskColourLoss how much colour fades in the dark, 0 (none) to 1 (grey in full darkness)
  * @param daylightGlare  how much bright sunlight dazzles, 0 (none) to 1 (strongest)
  * @param keenHearing    how much better the animal hears nearby creatures, or null for normal hearing
+ * @param dryingHaze     how much the view hazes as the player dries out on land (air bubbles
+ *                       draining out of water, as SSC's axolotl does), 0 (none) to 1
+ * @param waterEyes      eyes made for water: underwater the view is clear at once and reaches
+ *                       farther, 0 (none) to 1
  * @param fieldOfView    the animal's field of view in degrees, or null to keep the player's own
  * @param nightSight     night vision strength, 0 (none) to 1 (like the potion)
  */
 public record AnimalProfile(String name, float @Nullable [] colourMatrix, float saturation,
                             @Nullable ColourField colourField, float duskColourLoss, float daylightGlare,
-                            @Nullable KeenHearing keenHearing, @Nullable Float fieldOfView, float nightSight) {
+                            @Nullable KeenHearing keenHearing, float dryingHaze, float waterEyes,
+                            @Nullable Float fieldOfView, float nightSight) {
     public static final float[] IDENTITY = {1, 0, 0, 0, 1, 0, 0, 0, 1};
 
     /**
