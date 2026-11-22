@@ -28,6 +28,8 @@ public final class SensesConfig {
     public boolean torchGlare = true;
     public boolean keenHearing = true;
     public boolean echolocation = true;
+    /** Prey and predators keep their colour and stay sharp at high instinct (and hunger). */
+    public boolean preyAndPredators = true;
     public boolean dryingHaze = true;
     public boolean waterEyes = true;
     public boolean heatHaze = true;

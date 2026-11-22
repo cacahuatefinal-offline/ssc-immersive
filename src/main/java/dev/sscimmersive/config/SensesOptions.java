@@ -22,7 +22,7 @@ public final class SensesOptions {
 
     /** A group of settings with its own button. GENERAL settings sit on the main screen itself. */
     public enum Category {
-        COLOUR, LIGHT, BLUR, WATER, HEAT, HEARING, GENERAL;
+        COLOUR, LIGHT, BLUR, WATER, HEAT, HEARING, INSTINCT, GENERAL;
 
         public Text title() {
             return Text.translatable(BASE + "category." + name().toLowerCase(Locale.ROOT));
@@ -118,6 +118,7 @@ public final class SensesOptions {
             new Toggle("heartbeat_sound", Category.HEAT, c -> c.heartbeatSound, (c, v) -> c.heartbeatSound = v, p -> p.heat() != null),
             new Toggle("keen_hearing", Category.HEARING, c -> c.keenHearing, (c, v) -> c.keenHearing = v, p -> p.keenHearing() != null),
             new Toggle("echolocation", Category.HEARING, c -> c.echolocation, (c, v) -> c.echolocation = v, p -> p.echolocation() != null),
+            new Toggle("prey_and_predators", Category.INSTINCT, c -> c.preyAndPredators, (c, v) -> c.preyAndPredators = v, p -> p.attention() != null),
             new Toggle("instinct_growth", Category.GENERAL, c -> c.instinctGrowth, (c, v) -> c.instinctGrowth = v, null));
 
     private SensesOptions() {

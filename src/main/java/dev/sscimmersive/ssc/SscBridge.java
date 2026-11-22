@@ -60,6 +60,19 @@ public final class SscBridge {
     }
 
     /**
+     * True when the local player's form has no instinct bar (final stages and some special forms):
+     * SSC keeps instinct at 0 there.
+     */
+    public static boolean localHasNoInstinct(PlayerEntity player) {
+        try {
+            IForm form = FormUtils.getPlayerForm(player);
+            return form != null && (FormUtils.NoInstinct.hasFlag(form) || FormUtils.LockInstinct.hasFlag(form));
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
+    /**
      * True while SSC's transformation runs for the local player: from the start of its screen
      * effect, through the form change in the middle, to the end of the fade-out. SSC resets
      * instinct to 0 at the start, before the form changes.

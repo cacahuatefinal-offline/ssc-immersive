@@ -25,6 +25,7 @@
         { "name": "Glare",           "type": "float",     "count": 1,  "values": [ 0.0 ] },
         { "name": "Dazzle",          "type": "float",     "count": 1,  "values": [ 0.0 ] },
         { "name": "NightGlare",      "type": "float",     "count": 1,  "values": [ 0.0 ] },
+        { "name": "AttentionOn",     "type": "float",     "count": 1,  "values": [ 0.0 ] },
         { "name": "Haze",            "type": "float",     "count": 1,  "values": [ 0.0 ] },
         { "name": "Heat",            "type": "float",     "count": 1,  "values": [ 0.0 ] },
         { "name": "Pain",            "type": "float",     "count": 1,  "values": [ 0.0 ] },

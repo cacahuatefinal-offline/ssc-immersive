@@ -65,6 +65,13 @@ public final class SenseState {
     private static final float TORCH_DAZZLE = 0.8f;
     /** Halos around lights while the eyes are used to the dark, as a share of the animal's glare. */
     private static final float NIGHT_HALO = 0.6f;
+    /** Attention follows instinct and hunger over 2 seconds. */
+    private static final int FOCUS_TICKS = 2 * 20;
+    /** Attention at final stages, which have no instinct bar, as if instinct were this full. */
+    private static final float SETTLED_FOCUS = 0.6f;
+    /** Hunger starts sharpening a hunter's attention below 7 drumsticks (14 of 20) and is full at 3 (6). */
+    private static final int HUNGRY_BELOW = 14;
+    private static final int STARVING_AT = 6;
     /** The drying haze follows the air bubbles smoothly over half a second. */
     private static final int DRYNESS_TICKS = 10;
     /** Water eyes see this much farther underwater at full strength (on top of a clear view at once). */
@@ -87,9 +94,12 @@ public final class SenseState {
     private final Fader shortSight = new Fader();
     private final Fader echo = new Fader();
     private final Fader torchGlare = new Fader();
+    private final Fader attention = new Fader();
     /** Every effect's on/off fader (stage, instinct, switch), in the order stepAll takes targets. */
     private final Fader[] effects = {colour, field, dusk, fov, night, glare, hearing, drying, waterEyes, heatHaze, heatPain,
-            blur, shortSight, echo, torchGlare};
+            blur, shortSight, echo, torchGlare, attention};
+    /** How focused the animal is: instinct, or hunger for hunters, whichever is higher (0-1), smoothed. */
+    private final Fader focus = new Fader();
     /** Block light at the player's eyes (torches, lava, glowstone...), 0-1, smoothed like the sunlight. */
     private final Fader blockLight = new Fader();
     /** 1 on land, 0 with the eyes underwater: short sight is gone at once underwater and returns over a second on land. */
@@ -131,6 +141,7 @@ public final class SenseState {
             darkness.reset();
             sunlight.reset();
             blockLight.reset();
+            focus.reset();
             adapted.reset();
             fresh = true;
             shown = null;
@@ -168,6 +179,8 @@ public final class SenseState {
                 : 1 - player.getAir() / (float) player.getMaxAir();
         dryness.keep();
         dryness.step(MathHelper.clamp(dry, 0, 1), 1f / DRYNESS_TICKS);
+        focus.keep();
+        focus.step(focusNow(player, shown), 1f / FOCUS_TICKS);
         onLand.keep();
         onLand.step(player.isSubmergedInWater() ? 0 : 1, 1f / SHORT_SIGHT_RETURN_TICKS, 1);
         HeatSense.INSTANCE.tick(client.world, player, shown == null ? null : shown.heat());
@@ -227,9 +240,10 @@ public final class SenseState {
         float shortSightTarget = blurOn && shown.shortSight() != null ? strength : 0;
         float echoTarget = config.echolocation && shown.echolocation() != null ? strength : 0;
         float torchGlareTarget = config.torchGlare && shown.daylightGlare() > 0 ? strength : 0;
+        float attentionTarget = config.preyAndPredators && shown.attention() != null ? strength : 0;
         stepAll(colourTarget, fieldTarget, duskTarget, fovTarget, nightTarget, glareTarget, hearingTarget,
                 dryingTarget, waterEyesTarget, heatHazeTarget, heatPainTarget, blurTarget, shortSightTarget, echoTarget,
-                torchGlareTarget);
+                torchGlareTarget, attentionTarget);
     }
 
     /** Moves every effect's fader toward its target, in the order of {@link #effects}. */
@@ -377,6 +391,44 @@ public final class SenseState {
         }
         float darkAdapted = 1 - smooth(0.05f, 0.4f, adapted.get(tickDelta));
         return MathHelper.clamp(torchGlare.get(tickDelta) * shown.daylightGlare() * NIGHT_HALO * darkAdapted, 0, 1);
+    }
+
+    /**
+     * How focused the animal is right now, before smoothing: its instinct (read directly from SSC,
+     * since attention is instinct itself), or, for hunters, its hunger, whichever is higher.
+     */
+    private static float focusNow(ClientPlayerEntity player, @Nullable AnimalProfile profile) {
+        if (profile == null || profile.attention() == null) {
+            return 0;
+        }
+        // Final stages have no instinct bar (SSC keeps it at 0): a settled animal, always somewhat
+        // aware of its prey or predators, more when hungry.
+        float instinct = SscBridge.localHasNoInstinct(player) ? SETTLED_FOCUS
+                : MathHelper.clamp(SscBridge.localInstinct(), 0, 1);
+        float hunger = 0;
+        if (profile.attention().hunter()) {
+            int food = player.getHungerManager().getFoodLevel();
+            hunger = MathHelper.clamp((HUNGRY_BELOW - food) / (float) (HUNGRY_BELOW - STARVING_AT), 0, 1);
+        }
+        return Math.max(instinct, hunger);
+    }
+
+    /**
+     * How strongly prey and predators stand out right now, 0 to 1: the stage's share (grown with
+     * instinct between stages, faded on form changes and the switch) times the animal's focus.
+     */
+    public float attention(float tickDelta) {
+        return MathHelper.clamp(attention.get(tickDelta) * focus.get(tickDelta), 0, 1);
+    }
+
+    /** The shown profile's prey or predators, or null for none. */
+    public AnimalProfile.@Nullable Attention attentionProfile() {
+        return shown == null ? null : shown.attention();
+    }
+
+    /** For tests and debugging: instinct or hunger, whichever is higher, 0-1. */
+    public float focus(float tickDelta) {
+        return focus.get(tickDelta);
     }
 
     /** For tests and debugging: the light the eyes are used to, 0-1. */

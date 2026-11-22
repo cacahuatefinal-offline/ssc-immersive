@@ -20,5 +20,6 @@
   "daylight_glare": 0.3,
   "keen_hearing": { "strength": 1.0 },
   "sharpness": { "_about": "Rabbits see sharpest in a strong horizontal band (the visual streak), about 1.5-3 cycles per degree; about 2.5 times less above and below it. See docs/ANIMAL_VISION.md.", "shape": "band", "zone_size": 0.85, "sharp_zone": 2.0, "edges": 0.8, "whole_view": 1.5 },
+  "attention": { "_about": "Rabbits watch for predators: wolves, foxes and cats.", "notices": ["minecraft:wolf", "minecraft:fox", "minecraft:ocelot", "minecraft:cat"], "hunter": false },
   "field_of_view": 100
 }

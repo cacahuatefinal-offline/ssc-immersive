@@ -51,6 +51,49 @@ uniform float EchoRange;
 // playable limit, since what is near stays clear).
 uniform float EchoFar;
 
+// Prey and predators: areas around them relative to the camera (centre, w = 1 when used; size:
+// radius, half height), the inverse of the world's projection and view, and how strongly they stand out.
+uniform mat4 InvViewProj;
+uniform float AttentionStrength;
+uniform vec4 Box0;
+uniform vec4 Box1;
+uniform vec4 Box2;
+uniform vec4 Box3;
+uniform vec4 Box4;
+uniform vec4 Box5;
+uniform vec4 Box6;
+uniform vec4 Box7;
+uniform vec4 Size0;
+uniform vec4 Size1;
+uniform vec4 Size2;
+uniform vec4 Size3;
+uniform vec4 Size4;
+uniform vec4 Size5;
+uniform vec4 Size6;
+uniform vec4 Size7;
+
+float inBox(vec3 pos, vec4 box, vec4 size) {
+    if (box.w < 0.5) {
+        return 0.0;
+    }
+    // An upright cylinder: covers heads and tails whichever way the creature faces.
+    vec3 d = pos - box.xyz;
+    return length(d.xz) <= size.x && abs(d.y) <= size.y ? 1.0 : 0.0;
+}
+
+// How much this pixel stands out: its surface (from the world's depth) lies inside a box, so only
+// what is really in view counts.
+float attentionAt(float depth) {
+    if (AttentionStrength <= 0.0 || depth >= 1.0) {
+        return 0.0;
+    }
+    vec4 p = InvViewProj * vec4(texCoord * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+    vec3 pos = p.xyz / p.w;
+    float hit = max(max(max(inBox(pos, Box0, Size0), inBox(pos, Box1, Size1)), max(inBox(pos, Box2, Size2), inBox(pos, Box3, Size3))),
+            max(max(inBox(pos, Box4, Size4), inBox(pos, Box5, Size5)), max(inBox(pos, Box6, Size6), inBox(pos, Box7, Size7))));
+    return hit * AttentionStrength;
+}
+
 out vec4 fragColor;
 
 const float MAX_BLUR = 60.0;
@@ -80,6 +123,7 @@ void main() {
     bool hand = false;
     float echoSharp = 0.0;
     float echoAway = 0.0;
+    float attention = 0.0;
     if (DepthOk > 0.5) {
         float world = texture(WorldDepthSampler, texCoord).r;
         float now = texture(DepthSampler, texCoord).r;
@@ -87,6 +131,7 @@ void main() {
         // world, with its depth squeezed below 0.56 (as OptiFine does; shader packs test this
         // too): nothing in the world is that close (about a tenth of a block).
         hand = (now < 1.0 && abs(now - world) > 0.00001) || world < 0.56;
+        attention = hand ? 0.0 : attentionAt(world);
         float z = blocksAway(world);
         if (BlurFar > 0.0) {
             far = BlurFar * smoothstep(FarStart, FarEnd, z);
@@ -107,6 +152,8 @@ void main() {
     // blurry eyes.
     sigma = hand ? 0.0 : max(sigma, min(MAX_BLUR, EchoFar * echoAway));
     sigma *= 1.0 - echoSharp;
+    // Prey and predators stay sharp.
+    sigma *= 1.0 - attention;
 
     vec3 colour;
     if (sigma < 0.3) {

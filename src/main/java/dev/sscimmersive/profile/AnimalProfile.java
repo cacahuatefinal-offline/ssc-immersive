@@ -21,6 +21,7 @@ import org.jetbrains.annotations.Nullable;
  * @param shortSight     short sight on land (far things blurry, close things sharp; never
  *                       underwater), or null for none
  * @param echolocation   seeing by echoes (bats), or null for none
+ * @param attention      the creatures the animal notices (prey or predators), or null for none
  * @param fieldOfView    the animal's field of view in degrees, or null to keep the player's own
  * @param nightSight     night vision strength, 0 (none) to 1 (like the potion)
  */
@@ -28,7 +29,21 @@ public record AnimalProfile(String name, float @Nullable [] colourMatrix, float 
                             @Nullable ColourField colourField, float duskColourLoss, float daylightGlare,
                             @Nullable KeenHearing keenHearing, float dryingHaze, float waterEyes,
                             @Nullable Heat heat, @Nullable Sharpness sharpness, @Nullable ShortSight shortSight,
-                            @Nullable Echolocation echolocation, @Nullable Float fieldOfView, float nightSight) {
+                            @Nullable Echolocation echolocation, @Nullable Attention attention,
+                            @Nullable Float fieldOfView, float nightSight) {
+
+    /**
+     * Creatures that catch the animal's eye (its prey, or its predators): they keep their real
+     * colour and stay sharp while the rest of the view is the animal's. Grows with instinct, and
+     * with hunger for hunters.
+     *
+     * @param entities entity type ids it notices
+     * @param tags     entity type tags it notices (written "#namespace:path" in the file)
+     * @param hunter   hunger sharpens its attention too (hunters, not prey animals)
+     */
+    public record Attention(java.util.Set<net.minecraft.util.Identifier> entities,
+                            java.util.Set<net.minecraft.util.Identifier> tags, boolean hunter) {
+    }
 
     /**
      * Echolocation as a clear sound bubble: what is near is clear even through blurry eyes (the

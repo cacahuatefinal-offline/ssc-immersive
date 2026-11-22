@@ -14,6 +14,7 @@
   "ssc_immersive.config.category.water": "Water",
   "ssc_immersive.config.category.heat": "Heat",
   "ssc_immersive.config.category.hearing": "Hearing",
+  "ssc_immersive.config.category.instinct": "Instinct",
   "ssc_immersive.config.category.general": "General",
   "ssc_immersive.config.colour_vision": "Colour vision",
   "ssc_immersive.config.colour_vision.tooltip": "Your form changes which colours you can tell apart. A screen filter.",
@@ -52,6 +53,8 @@
   "ssc_immersive.config.blurry_vision.true_realistic.tooltip": "Each animal's real sharpness, even where it sees best. Polecats see little more than shapes. Hard to play with. (The bat keeps the Shaped blur here for now.)",
   "ssc_immersive.config.echolocation": "Echolocation",
   "ssc_immersive.config.echolocation.tooltip": "Bats see with sound: what is near you (about 8 blocks) stays clear even through blurry eyes, fading back by 16 blocks. Only shows when Blurry vision is on.",
+  "ssc_immersive.config.prey_and_predators": "Prey and predators stand out",
+  "ssc_immersive.config.prey_and_predators.tooltip": "As your instinct rises, the animals your form hunts or fears keep their true colours and stay sharp while the rest of the world looks the way your animal sees it. Hunters notice prey more when hungry. Only what you can see, within 24 blocks.",
   "ssc_immersive.config.instinct_growth": "Senses grow with instinct",
   "ssc_immersive.config.instinct_growth.tooltip": "As your instinct bar fills, your senses slowly become those of your next stage. Off: they change only when you transform."
 }

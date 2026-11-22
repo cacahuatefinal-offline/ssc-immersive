@@ -39,10 +39,13 @@ public final class ColourVisionRenderer {
     private static final Identifier PLAIN = SscImmersiveClient.id("shaders/post/animal_vision.json");
     private static final Identifier BLUR = SscImmersiveClient.id("shaders/post/animal_vision_blur.json");
     private static final String[] VISION_UNIFORMS = {"RedMatrix", "GreenMatrix", "BlueMatrix", "Saturation",
-            "LowerSaturation", "FieldStart", "FieldEnd", "Glare", "Dazzle", "NightGlare", "Haze", "Heat", "Pain", "Beat"};
+            "LowerSaturation", "FieldStart", "FieldEnd", "Glare", "Dazzle", "NightGlare", "Haze", "Heat", "Pain", "Beat", "AttentionOn"};
     private static final String[] BLUR_UNIFORMS = {"BlurShape", "BlurZoneSize", "BlurZone", "BlurEdge", "BlurFar",
             "FarStart", "FarEnd", "DepthA", "DepthB", "DepthOk", "ProjScaleX", "ProjScaleY", "EchoStrength", "EchoClear", "EchoFar",
-            "EchoRange"};
+            "EchoRange", "InvViewProj", "AttentionStrength", "Box0", "Box1", "Box2", "Box3", "Box4", "Box5", "Box6", "Box7",
+            "Size0", "Size1", "Size2", "Size3", "Size4", "Size5", "Size6", "Size7"};
+    /** The inverse of the world's projection times its view rotation, from the start of the world drawing: screen position and depth to a position relative to the camera. */
+    private static final Matrix4f invViewProj = new Matrix4f();
     /**
      * The world's projection when its depth was copied, for real distances on screen: distance =
      * depthB / (ndc depth + depthA), sideways = ndc x * scaleX * distance. Read from the game, as
@@ -189,8 +192,25 @@ public final class ColourVisionRenderer {
             chain.set("EchoRange", echo == null ? 16 : echo.range());
             chain.set("EchoFar", depthCaptured ? blur.echoFar() : 0f);
             lastEchoStrength = echoStrength;
+            // Prey and predators: boxes around them; the shader keeps the colour and sharpness of
+            // the pixels whose surface is inside one.
+            java.util.List<float[]> targets = depthCaptured ? attentionTargets(tickDelta) : java.util.List.of();
+            float attention = targets.isEmpty() ? 0 : senses.attention(tickDelta);
+            chain.set("AttentionStrength", attention);
+            chain.set("AttentionOn", attention > 0.001f ? 1f : 0f);
+            chain.set("InvViewProj", invViewProj);
+            for (int i = 0; i < AttentionTargets.MAX; i++) {
+                float[] box = i < targets.size() ? targets.get(i) : null;
+                chain.set("Box" + i, box == null ? 0 : box[0], box == null ? 0 : box[1], box == null ? 0 : box[2], box == null ? 0 : 1);
+                chain.set("Size" + i, box == null ? 0 : box[3], box == null ? 0 : box[4], box == null ? 0 : box[5], 0);
+            }
+            lastAttention = attention;
+            lastAttentionTargets = targets.size();
         } else {
             lastEchoStrength = 0;
+            chain.set("AttentionOn", 0f);
+            lastAttention = 0;
+            lastAttentionTargets = 0;
         }
         lastBlur = chain == blurred ? blur : BlurSettings.NONE;
         lastDepthOk = chain == blurred && depthCaptured;
@@ -232,6 +252,18 @@ public final class ColourVisionRenderer {
     private static boolean lastDepthOk;
     private static float lastEchoStrength;
 
+    private static float lastAttention;
+    private static int lastAttentionTargets;
+
+    /** For tests: how strongly prey and predators stood out in the last frame drawn, and how many were near. */
+    public static float lastAttention() {
+        return lastAttention;
+    }
+
+    public static int lastAttentionTargets() {
+        return lastAttentionTargets;
+    }
+
     /** For tests: echolocation's strength in the last frame drawn. */
     public static float lastEchoStrength() {
         return lastEchoStrength;
@@ -242,9 +274,25 @@ public final class ColourVisionRenderer {
         return depthB / (depthA - 1);
     }
 
-    /** Effects that need the world's depth (and so the longer chain): blur and short sight. Echolocation only clears blur. */
+    /** Effects that need the world's depth (and so the longer chain): blur, short sight, and prey or predators in view. */
     private static boolean needsDepth(BlurSettings blur, float tickDelta) {
-        return blur.active();
+        return blur.active() || !attentionTargets(tickDelta).isEmpty();
+    }
+
+    /** Prey or predators to colour and sharpen this frame (none when the sense is off or weak). */
+    private static java.util.List<float[]> attentionTargets(float tickDelta) {
+        SenseState senses = SenseState.INSTANCE;
+        AnimalProfile.Attention attention = senses.attentionProfile();
+        if (attention == null || senses.attention(tickDelta) <= 0.001f) {
+            return java.util.List.of();
+        }
+        MinecraftClient client = MinecraftClient.getInstance();
+        return AttentionTargets.find(client, client.gameRenderer.getCamera(), tickDelta, attention);
+    }
+
+    /** Called at the start of world drawing: the view rotation and projection, to place prey on screen. */
+    public static void captureCamera(Matrix4f view, Matrix4f projection) {
+        invViewProj.set(projection).mul(view).invert();
     }
 
     public static BlurSettings lastBlur() {
@@ -351,6 +399,18 @@ public final class ColourVisionRenderer {
         void set(String name, float x, float y, float z) {
             for (GlUniform uniform : uniforms.getOrDefault(name, List.of())) {
                 uniform.set(x, y, z);
+            }
+        }
+
+        void set(String name, float x, float y, float z, float w) {
+            for (GlUniform uniform : uniforms.getOrDefault(name, List.of())) {
+                uniform.set(x, y, z, w);
+            }
+        }
+
+        void set(String name, Matrix4f matrix) {
+            for (GlUniform uniform : uniforms.getOrDefault(name, List.of())) {
+                uniform.set(matrix);
             }
         }
     }

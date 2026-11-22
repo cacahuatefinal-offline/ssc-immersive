@@ -32,6 +32,24 @@
         { "name": "EchoStrength",  "type": "float",     "count": 1,  "values": [ 0.0 ] },
         { "name": "EchoClear",     "type": "float",     "count": 1,  "values": [ 8.0 ] },
         { "name": "EchoRange",     "type": "float",     "count": 1,  "values": [ 16.0 ] },
-        { "name": "EchoFar",       "type": "float",     "count": 1,  "values": [ 0.0 ] }
+        { "name": "EchoFar",       "type": "float",     "count": 1,  "values": [ 0.0 ] },
+        { "name": "InvViewProj",   "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "AttentionStrength", "type": "float", "count": 1,  "values": [ 0.0 ] },
+        { "name": "Box0",          "type": "float",     "count": 4,  "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "Box1",          "type": "float",     "count": 4,  "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "Box2",          "type": "float",     "count": 4,  "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "Box3",          "type": "float",     "count": 4,  "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "Box4",          "type": "float",     "count": 4,  "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "Box5",          "type": "float",     "count": 4,  "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "Box6",          "type": "float",     "count": 4,  "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "Box7",          "type": "float",     "count": 4,  "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "Size0",         "type": "float",     "count": 4,  "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "Size1",         "type": "float",     "count": 4,  "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "Size2",         "type": "float",     "count": 4,  "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "Size3",         "type": "float",     "count": 4,  "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "Size4",         "type": "float",     "count": 4,  "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "Size5",         "type": "float",     "count": 4,  "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "Size6",         "type": "float",     "count": 4,  "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "Size7",         "type": "float",     "count": 4,  "values": [ 0.0, 0.0, 0.0, 0.0 ] }
     ]
 }

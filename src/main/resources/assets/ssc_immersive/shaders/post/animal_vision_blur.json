@@ -18,7 +18,11 @@
         {
             "name": "ssc_immersive_blur_v",
             "intarget": "blur_h",
-            "outtarget": "blur_v"
+            "outtarget": "blur_v",
+            "auxtargets": [
+                { "name": "WorldDepthSampler", "id": "world_depth:depth" },
+                { "name": "DepthSampler", "id": "minecraft:main:depth" }
+            ]
         },
         {
             "name": "ssc_immersive_animal_vision",

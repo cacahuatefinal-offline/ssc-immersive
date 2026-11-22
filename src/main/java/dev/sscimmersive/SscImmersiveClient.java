@@ -41,6 +41,9 @@ public final class SscImmersiveClient implements ClientModInitializer {
             }
         });
         ClientTickEvents.END_CLIENT_TICK.register(SenseState.INSTANCE::tick);
+        // The camera the world is drawn with, to place prey and predators on screen.
+        WorldRenderEvents.START.register(context -> ColourVisionRenderer.captureCamera(
+                context.matrixStack().peek().getPositionMatrix(), context.projectionMatrix()));
         // The world is drawn; the hand comes next, on a cleared depth buffer.
         WorldRenderEvents.END.register(context -> ColourVisionRenderer.captureWorldDepth(context.tickDelta()));
     }

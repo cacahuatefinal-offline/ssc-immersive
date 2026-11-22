@@ -151,10 +151,28 @@ public final class ProfileManager implements SimpleSynchronousResourceReloadList
             echo = new AnimalProfile.Echolocation(clear, Math.max(clear + 0.5f, number(e, "range", 16)),
                     Math.max(0, number(e, "far_sharpness", 0)));
         }
+        AnimalProfile.Attention attention = null;
+        if (json.has("attention")) {
+            JsonObject a = json.getAsJsonObject("attention");
+            java.util.Set<Identifier> entities = new java.util.HashSet<>();
+            java.util.Set<Identifier> tags = new java.util.HashSet<>();
+            for (JsonElement e : array(a, "notices")) {
+                String id = e.getAsString();
+                if (id.startsWith("#")) {
+                    tags.add(new Identifier(id.substring(1)));
+                } else {
+                    entities.add(new Identifier(id));
+                }
+            }
+            if (!entities.isEmpty() || !tags.isEmpty()) {
+                attention = new AnimalProfile.Attention(java.util.Set.copyOf(entities), java.util.Set.copyOf(tags),
+                        a.has("hunter") && a.get("hunter").getAsBoolean());
+            }
+        }
         Float fov = json.has("field_of_view") ? json.get("field_of_view").getAsFloat() : null;
         float night = number(json, "night_sight", 0);
         return new AnimalProfile(name, matrix, saturation, field, dusk, glare, hearing, drying, waterEyes, heat,
-                sharpness, shortSight, echo, fov, night);
+                sharpness, shortSight, echo, attention, fov, night);
     }
 
     private static float number(JsonObject json, String key, float fallback) {

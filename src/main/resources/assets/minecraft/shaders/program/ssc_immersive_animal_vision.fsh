@@ -29,6 +29,9 @@ uniform float Dazzle;
 // Lights in the dark, 0 to 1, while the eyes are used to the dark: lights glow and spill their
 // colour onto darker surroundings.
 uniform float NightGlare;
+// 1 in the blur chain while prey or predators are near: then the input's alpha says how much each
+// pixel belongs to them (from the blur passes), and they keep their real colour.
+uniform float AttentionOn;
 // Drying out on land, 0 to 1: a pale veil (stronger toward the edges) and duller colours.
 uniform float Haze;
 // Heat, 0 to 1: a warm, bleached haze rising from the bottom of the view.
@@ -97,7 +100,9 @@ vec3 glare(vec3 colour) {
 }
 
 void main() {
-    vec3 inColor = texture(DiffuseSampler, texCoord).rgb;
+    vec4 source = texture(DiffuseSampler, texCoord);
+    vec3 inColor = source.rgb;
+    float stands = AttentionOn > 0.5 ? source.a : 0.0;
     if (Glare > 0.0 || Dazzle > 0.0 || NightGlare > 0.0) {
         inColor = glare(inColor);
     }
@@ -107,6 +112,8 @@ void main() {
     float saturation = mix(LowerSaturation, Saturation, field);
     float luma = dot(outColor, LUMA);
     outColor = (outColor - luma) * saturation + luma;
+    // Prey and predators keep their real colours.
+    outColor = mix(outColor, inColor, stands);
 
     if (Haze > 0.0) {
         float edge = min(1.0, length((texCoord - 0.5) * 2.0) / 1.2);
