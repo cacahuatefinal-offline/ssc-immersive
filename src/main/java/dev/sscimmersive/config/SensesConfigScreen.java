@@ -1,18 +1,32 @@
 package dev.sscimmersive.config;
 
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.ConfirmScreen;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.CyclingButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.screen.ScreenTexts;
+import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 
-import java.util.function.Consumer;
+import java.util.List;
 
-/** One on/off switch per effect. Opened from Mod Menu. */
+/**
+ * The settings: a search box, one button per group of settings (each opens its own screen), and
+ * the general settings. Typing in the search box shows the matching settings from every group
+ * instead. Opened from Mod Menu.
+ */
 public class SensesConfigScreen extends Screen {
+    private static final int COLUMN = 190;
+    private static final int ROW = 24;
+    /** Room for the note above search results. */
+    private static final int NOTE = 14;
+
     private final Screen parent;
+    private String query = "";
+    private TextFieldWidget search;
 
     public SensesConfigScreen(Screen parent) {
         super(Text.translatable("ssc_immersive.config.title"));
@@ -21,46 +35,102 @@ public class SensesConfigScreen extends Screen {
 
     @Override
     protected void init() {
-        SensesConfig config = SensesConfig.get();
-        // Two columns of up to seven switches, then Done: 196 pixels tall, so it fits small windows.
-        int left = width / 2 - 195;
-        int right = width / 2 + 5;
-        int y = Math.max(32, (height - 196) / 2);
-        // Sight: colour, light and screen hazes.
-        toggle(left, y, "colour_vision", config.colourVision, v -> config.colourVision = v);
-        toggle(left, y + 24, "colour_field", config.colourField, v -> config.colourField = v);
-        toggle(left, y + 48, "dusk_colour", config.duskColour, v -> config.duskColour = v);
-        toggle(left, y + 72, "daylight_glare", config.daylightGlare, v -> config.daylightGlare = v);
-        toggle(left, y + 96, "drying_haze", config.dryingHaze, v -> config.dryingHaze = v);
-        toggle(left, y + 120, "heat_haze", config.heatHaze, v -> config.heatHaze = v);
-        toggle(left, y + 144, "heat_pain", config.heatPain, v -> config.heatPain = v);
-        // View, the other senses, and how they grow.
-        toggle(right, y, "field_of_view", config.fieldOfView, v -> config.fieldOfView = v);
-        toggle(right, y + 24, "night_sight", config.nightSight, v -> config.nightSight = v);
-        toggle(right, y + 48, "water_eyes", config.waterEyes, v -> config.waterEyes = v);
-        toggle(right, y + 72, "keen_hearing", config.keenHearing, v -> config.keenHearing = v);
-        toggle(right, y + 96, "heartbeat_sound", config.heartbeatSound, v -> config.heartbeatSound = v);
-        toggle(right, y + 120, "instinct_growth", config.instinctGrowth, v -> config.instinctGrowth = v);
-        String blur = "ssc_immersive.config.blurry_vision";
-        addDrawableChild(CyclingButtonWidget.<BlurMode>builder(m -> Text.translatable(blur + "." + m.key()))
-                .values(BlurMode.values())
-                .initially(config.blurryVision)
-                .tooltip(m -> Tooltip.of(Text.translatable(blur + "." + m.key() + ".tooltip")))
-                .build(right, y + 144, 190, 20, Text.translatable(blur), (button, m) -> config.blurryVision = m));
-        addDrawableChild(ButtonWidget.builder(ScreenTexts.DONE, b -> close()).dimensions(width / 2 - 100, y + 176, 200, 20).build());
+        search = new TextFieldWidget(textRenderer, left(), 36, COLUMN * 2 + 10, 20, Text.translatable("ssc_immersive.config.search"));
+        search.setPlaceholder(Text.translatable("ssc_immersive.config.search").formatted(Formatting.DARK_GRAY));
+        search.setMaxLength(50);
+        search.setText(query);
+        search.setChangedListener(text -> {
+            if (!text.equals(query)) {
+                query = text;
+                rebuild();
+                setFocused(search);
+            }
+        });
+        rebuild();
     }
 
-    private void toggle(int x, int y, String key, boolean value, Consumer<Boolean> setter) {
-        String base = "ssc_immersive.config." + key;
-        addDrawableChild(CyclingButtonWidget.onOffBuilder(value)
-                .tooltip(v -> Tooltip.of(Text.translatable(base + ".tooltip")))
-                .build(x, y, 190, 20, Text.translatable(base), (button, v) -> setter.accept(v)));
+    private int left() {
+        return width / 2 - COLUMN - 5;
+    }
+
+    private int right() {
+        return width / 2 + 5;
+    }
+
+    /** Lays out everything below the search box: the groups, or the search results. */
+    private void rebuild() {
+        clearChildren();
+        addDrawableChild(search);
+        int top = 36 + 20 + 12;
+        if (query.isBlank()) {
+            List<SensesOptions.Category> groups = List.of(SensesOptions.Category.values()).stream()
+                    .filter(c -> c != SensesOptions.Category.GENERAL).toList();
+            for (int i = 0; i < groups.size(); i++) {
+                SensesOptions.Category group = groups.get(i);
+                int x = i % 2 == 0 ? left() : right();
+                int y = top + (i / 2) * ROW;
+                addDrawableChild(ButtonWidget.builder(group.title().copy().append("..."),
+                                b -> client.setScreen(new SensesCategoryScreen(this, group)))
+                        .tooltip(Tooltip.of(summary(group)))
+                        .dimensions(x, y, COLUMN, 20).build());
+            }
+            int y = top + ((groups.size() + 1) / 2) * ROW + 8;
+            for (SensesOptions.Option option : SensesOptions.Category.GENERAL.options()) {
+                addDrawableChild(option.button(left(), y, COLUMN * 2 + 10));
+                y += ROW;
+            }
+        } else {
+            // Below the note that these switches are for every animal (drawn in render).
+            int results = top + NOTE;
+            List<SensesOptions.Option> found = SensesOptions.search(query);
+            int rows = Math.max(1, (height - 34 - results) / ROW);
+            for (int i = 0; i < found.size() && i < rows * 2; i++) {
+                int x = i % 2 == 0 ? left() : right();
+                addDrawableChild(found.get(i).button(x, results + (i / 2) * ROW, COLUMN));
+            }
+        }
+        addDrawableChild(ButtonWidget.builder(Text.translatable("ssc_immersive.config.reset"), b -> confirmReset())
+                .tooltip(Tooltip.of(Text.translatable("ssc_immersive.config.reset.tooltip")))
+                .dimensions(left(), height - 28, COLUMN, 20).build());
+        addDrawableChild(ButtonWidget.builder(ScreenTexts.DONE, b -> close()).dimensions(right(), height - 28, COLUMN, 20).build());
+    }
+
+    /** Asks first: resetting can't be undone. */
+    private void confirmReset() {
+        client.setScreen(new ConfirmScreen(yes -> {
+            if (yes) {
+                SensesConfig.resetToDefaults();
+            }
+            client.setScreen(this);
+        }, Text.translatable("ssc_immersive.config.reset.title"), Text.translatable("ssc_immersive.config.reset.message")));
+    }
+
+    /** A group's settings and their current values, one per line, for its button's tooltip. */
+    private static Text summary(SensesOptions.Category group) {
+        MutableText text = Text.empty();
+        List<SensesOptions.Option> options = group.options();
+        for (int i = 0; i < options.size(); i++) {
+            if (i > 0) {
+                text.append("\n");
+            }
+            text.append(options.get(i).state());
+        }
+        return text;
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         renderBackground(context);
-        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 20, 0xFFFFFF);
+        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 15, 0xFFFFFF);
+        if (!query.isBlank()) {
+            int top = 36 + 20 + 8;
+            context.drawCenteredTextWithShadow(textRenderer, Text.translatable("ssc_immersive.config.search_note"),
+                    width / 2, top, 0xA0A0A0);
+            if (SensesOptions.search(query).isEmpty()) {
+                context.drawCenteredTextWithShadow(textRenderer, Text.translatable("ssc_immersive.config.no_results"),
+                        width / 2, top + NOTE + 10, 0xA0A0A0);
+            }
+        }
         super.render(context, mouseX, mouseY, delta);
     }
 

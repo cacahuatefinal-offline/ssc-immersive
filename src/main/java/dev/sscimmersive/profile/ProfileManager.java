@@ -14,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.Reader;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -55,6 +56,25 @@ public final class ProfileManager implements SimpleSynchronousResourceReloadList
             }
         }
         SscImmersiveClient.LOGGER.info("Loaded animal profiles for {} form groups and {} single forms", byGroup.size(), byForm.size());
+    }
+
+    /**
+     * For the settings search: the names of the animals a sense applies to, lower case, from the
+     * profile names and the SSC form groups and forms they cover (for example "rabbit", "ssc tf
+     * bunny", "snow fox 3 sub marbled polecat").
+     */
+    public String animalWords(java.util.function.Predicate<AnimalProfile> applies) {
+        StringBuilder words = new StringBuilder();
+        for (Map<Identifier, AnimalProfile> map : List.of(byGroup, byForm)) {
+            for (Map.Entry<Identifier, AnimalProfile> entry : map.entrySet()) {
+                AnimalProfile profile = entry.getValue();
+                if (applies.test(profile)) {
+                    words.append(profile.name().replaceAll("[:_]", " ")).append(' ')
+                            .append(entry.getKey().toString().replaceAll("[:_\\-]", " ")).append(' ');
+                }
+            }
+        }
+        return words.toString().toLowerCase(Locale.ROOT);
     }
 
     public @Nullable AnimalProfile find(SscBridge.FormInfo form) {

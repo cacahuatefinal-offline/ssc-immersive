@@ -57,6 +57,12 @@ public final class SensesConfig {
         save();
     }
 
+    /** Every setting back to its default, for every animal, and saved. */
+    public static void resetToDefaults() {
+        instance = new SensesConfig();
+        save();
+    }
+
     public static void save() {
         try (Writer writer = Files.newBufferedWriter(FILE, StandardCharsets.UTF_8)) {
             GSON.toJson(instance, writer);
