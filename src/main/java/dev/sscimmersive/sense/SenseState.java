@@ -69,6 +69,10 @@ public final class SenseState {
     private final Fader hearing = new Fader();
     private final Fader drying = new Fader();
     private final Fader waterEyes = new Fader();
+    private final Fader heatHaze = new Fader();
+    private final Fader heatPain = new Fader();
+    /** Every effect's on/off fader (stage, instinct, switch), in the order stepAll takes targets. */
+    private final Fader[] effects = {colour, field, dusk, fov, night, glare, hearing, drying, waterEyes, heatHaze, heatPain};
     /** 0 when moist, 1 when dried out: the air bubbles missing while out of water. */
     private final Fader dryness = new Fader();
     /** 0 in daylight or bright light, 1 in darkness; follows the light at the player's eyes slowly. */
@@ -94,15 +98,10 @@ public final class SenseState {
     public void tick(MinecraftClient client) {
         ClientPlayerEntity player = client.player;
         if (player == null || client.world == null) {
-            colour.reset();
-            field.reset();
-            dusk.reset();
-            fov.reset();
-            night.reset();
-            glare.reset();
-            hearing.reset();
-            drying.reset();
-            waterEyes.reset();
+            for (Fader effect : effects) {
+                effect.reset();
+            }
+            HeatSense.INSTANCE.reset();
             dryness.reset();
             darkness.reset();
             sunlight.reset();
@@ -138,6 +137,7 @@ public final class SenseState {
                 : 1 - player.getAir() / (float) player.getMaxAir();
         dryness.keep();
         dryness.step(MathHelper.clamp(dry, 0, 1), 1f / DRYNESS_TICKS);
+        HeatSense.INSTANCE.tick(client.world, player, shown == null ? null : shown.heat());
 
         SscBridge.FormInfo form = SscBridge.form(player);
         lastInfo = form;
@@ -148,15 +148,9 @@ public final class SenseState {
         if (formId != null) {
             lastForm = formId;
         }
-        colour.keep();
-        field.keep();
-        dusk.keep();
-        fov.keep();
-        night.keep();
-        glare.keep();
-        hearing.keep();
-        drying.keep();
-        waterEyes.keep();
+        for (Fader effect : effects) {
+            effect.keep();
+        }
         if (hold > 0) {
             hold--;
             return;
@@ -168,16 +162,15 @@ public final class SenseState {
         AnimalProfile profile = form == null ? null : ProfileManager.INSTANCE.find(form);
         if (profile != shown) {
             // Another animal (or none): fade the old senses out completely before showing the new ones.
-            if (colour.isOff() && field.isOff() && dusk.isOff() && fov.isOff() && night.isOff() && glare.isOff()
-                    && hearing.isOff() && drying.isOff() && waterEyes.isOff()) {
+            if (allOff()) {
                 shown = profile;
             } else {
-                stepAll(0, 0, 0, 0, 0, 0, 0, 0, 0);
+                stepAll(new float[effects.length]);
                 return;
             }
         }
         if (shown == null) {
-            stepAll(0, 0, 0, 0, 0, 0, 0, 0, 0);
+            stepAll(new float[effects.length]);
             return;
         }
         SensesConfig config = SensesConfig.get();
@@ -194,22 +187,42 @@ public final class SenseState {
         float hearingTarget = config.keenHearing && shown.keenHearing() != null ? strength : 0;
         float dryingTarget = config.dryingHaze && shown.dryingHaze() > 0 ? strength : 0;
         float waterEyesTarget = config.waterEyes && shown.waterEyes() > 0 ? strength : 0;
+        float heatHazeTarget = config.heatHaze && shown.heat() != null ? strength : 0;
+        float heatPainTarget = config.heatPain && shown.heat() != null ? strength : 0;
         stepAll(colourTarget, fieldTarget, duskTarget, fovTarget, nightTarget, glareTarget, hearingTarget,
-                dryingTarget, waterEyesTarget);
+                dryingTarget, waterEyesTarget, heatHazeTarget, heatPainTarget);
     }
 
-    private void stepAll(float colourTarget, float fieldTarget, float duskTarget, float fovTarget, float nightTarget,
-                         float glareTarget, float hearingTarget, float dryingTarget, float waterEyesTarget) {
+    /** Moves every effect's fader toward its target, in the order of {@link #effects}. */
+    private void stepAll(float... targets) {
         float step = 1f / FADE_TICKS;
-        colour.step(colourTarget, step);
-        field.step(fieldTarget, step);
-        dusk.step(duskTarget, step);
-        fov.step(fovTarget, step);
-        night.step(nightTarget, step);
-        glare.step(glareTarget, step);
-        hearing.step(hearingTarget, step);
-        drying.step(dryingTarget, step);
-        waterEyes.step(waterEyesTarget, step);
+        for (int i = 0; i < effects.length; i++) {
+            effects[i].step(targets[i], step);
+        }
+    }
+
+    private boolean allOff() {
+        for (Fader effect : effects) {
+            if (!effect.isOff()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The heat haze right now, 0 to 1. */
+    public float heatHaze(float tickDelta) {
+        return MathHelper.clamp(heatHaze.get(tickDelta) * HeatSense.INSTANCE.haze(tickDelta), 0, 1);
+    }
+
+    /** Pain from heat and burns right now, 0 to 1. */
+    public float heatPain(float tickDelta) {
+        return MathHelper.clamp(heatPain.get(tickDelta) * HeatSense.INSTANCE.pain(tickDelta), 0, 1);
+    }
+
+    /** The heartbeat that drives the pain throb, 0 to 1. */
+    public float heartbeat(float tickDelta) {
+        return HeatSense.INSTANCE.beat(tickDelta);
     }
 
     /**
@@ -382,45 +395,5 @@ public final class SenseState {
 
     public @Nullable AnimalProfile shownProfile() {
         return shown;
-    }
-
-    /** A value that moves toward a target a little each tick, read smoothly between ticks. */
-    private static final class Fader {
-        private float previous;
-        private float current;
-
-        void keep() {
-            previous = current;
-        }
-
-        void step(float target, float step) {
-            if (current < target) {
-                current = Math.min(target, current + step);
-            } else if (current > target) {
-                current = Math.max(target, current - step);
-            }
-        }
-
-        boolean isOff() {
-            return current <= 0;
-        }
-
-        float value() {
-            return current;
-        }
-
-        void set(float value) {
-            previous = value;
-            current = value;
-        }
-
-        void reset() {
-            previous = 0;
-            current = 0;
-        }
-
-        float get(float tickDelta) {
-            return MathHelper.lerp(tickDelta, previous, current);
-        }
     }
 }

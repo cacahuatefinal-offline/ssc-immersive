@@ -15,13 +15,14 @@ import org.jetbrains.annotations.Nullable;
  *                       draining out of water, as SSC's axolotl does), 0 (none) to 1
  * @param waterEyes      eyes made for water: underwater the view is clear at once and reaches
  *                       farther, 0 (none) to 1
+ * @param heat           how the animal suffers heat, or null if heat doesn't bother it
  * @param fieldOfView    the animal's field of view in degrees, or null to keep the player's own
  * @param nightSight     night vision strength, 0 (none) to 1 (like the potion)
  */
 public record AnimalProfile(String name, float @Nullable [] colourMatrix, float saturation,
                             @Nullable ColourField colourField, float duskColourLoss, float daylightGlare,
                             @Nullable KeenHearing keenHearing, float dryingHaze, float waterEyes,
-                            @Nullable Float fieldOfView, float nightSight) {
+                            @Nullable Heat heat, @Nullable Float fieldOfView, float nightSight) {
     public static final float[] IDENTITY = {1, 0, 0, 0, 1, 0, 0, 0, 1};
 
     /**
@@ -32,6 +33,23 @@ public record AnimalProfile(String name, float @Nullable [] colourMatrix, float 
      * @param footstepsOnly only footsteps, felt as vibrations (spiders)
      */
     public record KeenHearing(float strength, boolean footstepsOnly) {
+    }
+
+    /**
+     * Heat that bothers the animal, following SSC's own heat rules for it (biome temperature as
+     * Minecraft defines it: plains 0.8, desert 2.0, snowy plains 0.0).
+     *
+     * @param warmAbove      biome temperature above which it is warm (mild haze)
+     * @param hotAbove       biome temperature at or above which it is hot (strong haze, and pain later)
+     * @param netherHot      every Nether biome counts as hot, by day and night
+     * @param dayOnly        overworld biomes only bother it by day (Minecraft time 1000 to 12000)
+     * @param hotDelay       seconds for the hot haze to build up (SSC waits this long before its penalty)
+     * @param biomePainAfter seconds of further heat before pain begins (SSC has no pain in biomes)
+     * @param warmHaze       haze strength when warm, 0 to 1
+     * @param hotHaze        haze strength when hot, 0 to 1
+     */
+    public record Heat(float warmAbove, float hotAbove, boolean netherHot, boolean dayOnly, float hotDelay,
+                       float biomePainAfter, float warmHaze, float hotHaze) {
     }
 
     /**

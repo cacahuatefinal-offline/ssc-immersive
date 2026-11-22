@@ -27,6 +27,10 @@ public final class SensesConfig {
     public boolean keenHearing = true;
     public boolean dryingHaze = true;
     public boolean waterEyes = true;
+    public boolean heatHaze = true;
+    public boolean heatPain = true;
+    /** A soft heartbeat sound with each throb of heat pain. Off by default: try it first. */
+    public boolean heartbeatSound = false;
     /** Senses grow with the instinct bar between stages (off: they change only when the stage changes). */
     public boolean instinctGrowth = true;
 

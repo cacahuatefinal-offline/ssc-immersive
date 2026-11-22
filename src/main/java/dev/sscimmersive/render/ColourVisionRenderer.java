@@ -33,6 +33,9 @@ public final class ColourVisionRenderer {
     private static GlUniform glareUniform;
     private static GlUniform dazzleUniform;
     private static GlUniform hazeUniform;
+    private static GlUniform heatUniform;
+    private static GlUniform painUniform;
+    private static GlUniform beatUniform;
     private static boolean failed;
     private static int width = -1;
     private static int height = -1;
@@ -51,7 +54,10 @@ public final class ColourVisionRenderer {
         float dusk = senses.duskColourLoss(tickDelta);
         float glare = senses.daylightGlare(tickDelta);
         float haze = senses.dryingHaze(tickDelta);
-        if (strength <= 0.001f && fieldStrength <= 0.001f && dusk <= 0.001f && glare <= 0.001f && haze <= 0.001f) {
+        float heat = senses.heatHaze(tickDelta);
+        float pain = senses.heatPain(tickDelta);
+        if (strength <= 0.001f && fieldStrength <= 0.001f && dusk <= 0.001f && glare <= 0.001f && haze <= 0.001f
+                && heat <= 0.001f && pain <= 0.001f) {
             return;
         }
         if (!ensureProcessor(client)) {
@@ -92,6 +98,9 @@ public final class ColourVisionRenderer {
         glareUniform.set(glare);
         dazzleUniform.set(senses.daylightDazzle(tickDelta));
         hazeUniform.set(haze);
+        heatUniform.set(heat);
+        painUniform.set(pain);
+        beatUniform.set(pain > 0.001f ? senses.heartbeat(tickDelta) : 0f);
 
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
@@ -128,12 +137,15 @@ public final class ColourVisionRenderer {
                     glareUniform = pass.getProgram().getUniformByName("Glare");
                     dazzleUniform = pass.getProgram().getUniformByName("Dazzle");
                     hazeUniform = pass.getProgram().getUniformByName("Haze");
+                    heatUniform = pass.getProgram().getUniformByName("Heat");
+                    painUniform = pass.getProgram().getUniformByName("Pain");
+                    beatUniform = pass.getProgram().getUniformByName("Beat");
                     break;
                 }
             }
             if (red == null || green == null || blue == null || saturation == null || lowerSaturation == null
                     || fieldStart == null || fieldEnd == null || glareUniform == null || dazzleUniform == null
-                    || hazeUniform == null) {
+                    || hazeUniform == null || heatUniform == null || painUniform == null || beatUniform == null) {
                 throw new IllegalStateException("animal vision shader uniforms not found");
             }
             return true;
@@ -154,7 +166,7 @@ public final class ColourVisionRenderer {
         }
         processor = null;
         red = green = blue = saturation = lowerSaturation = fieldStart = fieldEnd = glareUniform = dazzleUniform
-                = hazeUniform = null;
+                = hazeUniform = heatUniform = painUniform = beatUniform = null;
         failed = false;
     }
 }

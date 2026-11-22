@@ -98,9 +98,18 @@ public final class ProfileManager implements SimpleSynchronousResourceReloadList
         }
         float drying = number(json, "drying_haze", 0);
         float waterEyes = number(json, "water_eyes", 0);
+        AnimalProfile.Heat heat = null;
+        if (json.has("heat")) {
+            JsonObject h = json.getAsJsonObject("heat");
+            heat = new AnimalProfile.Heat(number(h, "warm_above", 0.7f), number(h, "hot_above", 1.0f),
+                    !h.has("nether_hot") || h.get("nether_hot").getAsBoolean(),
+                    !h.has("day_only") || h.get("day_only").getAsBoolean(),
+                    number(h, "hot_delay", 5), number(h, "biome_pain_after", 30),
+                    number(h, "warm_haze", 0.35f), number(h, "hot_haze", 1.0f));
+        }
         Float fov = json.has("field_of_view") ? json.get("field_of_view").getAsFloat() : null;
         float night = number(json, "night_sight", 0);
-        return new AnimalProfile(name, matrix, saturation, field, dusk, glare, hearing, drying, waterEyes, fov, night);
+        return new AnimalProfile(name, matrix, saturation, field, dusk, glare, hearing, drying, waterEyes, heat, fov, night);
     }
 
     private static float number(JsonObject json, String key, float fallback) {

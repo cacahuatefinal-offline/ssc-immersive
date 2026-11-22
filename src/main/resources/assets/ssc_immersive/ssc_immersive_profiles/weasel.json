@@ -12,5 +12,16 @@
   },
   "dusk_colour_loss": 0.7,
   "daylight_glare": 0.6,
+  "heat": {
+    "_about": "SSC's marbled polecat keeps the snow fox's desert and plains heart penalties but loses its fire and lava damage, so it gets the same biome heat; burns only come from real fire.",
+    "warm_above": 0.7,
+    "hot_above": 1.0,
+    "nether_hot": true,
+    "day_only": true,
+    "hot_delay": 5,
+    "biome_pain_after": 30,
+    "warm_haze": 0.35,
+    "hot_haze": 1.0
+  },
   "night_sight": 0.5
 }

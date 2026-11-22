@@ -28,6 +28,11 @@ uniform float Glare;
 uniform float Dazzle;
 // Drying out on land, 0 to 1: a pale veil (stronger toward the edges) and duller colours.
 uniform float Haze;
+// Heat, 0 to 1: a warm, bleached haze rising from the bottom of the view.
+uniform float Heat;
+// Pain from heat or burns, 0 to 1: dark red edges; Beat (0 to 1) is the heartbeat throb.
+uniform float Pain;
+uniform float Beat;
 
 out vec4 fragColor;
 
@@ -74,6 +79,28 @@ void main() {
         float hazeLuma = dot(outColor, LUMA);
         outColor = mix(vec3(hazeLuma), outColor, 1.0 - 0.5 * Haze);
         outColor = mix(outColor, vec3(0.80, 0.82, 0.80), veil);
+    }
+
+    if (Heat > 0.0) {
+        // Thickest at the bottom (heat rising off the ground), lighter toward the top.
+        float fromGround = pow(1.0 - texCoord.y, 1.5);
+        float veil = Heat * (0.15 + 0.60 * fromGround);
+        float heatLuma = dot(outColor, LUMA);
+        outColor = mix(vec3(heatLuma), outColor, 1.0 - 0.5 * Heat);
+        outColor *= vec3(1.0 + 0.10 * Heat, 1.0, 1.0 - 0.20 * Heat);
+        outColor = mix(outColor, vec3(1.0, 0.87, 0.68), veil);
+    }
+
+    if (Pain > 0.0) {
+        // Feeling faint: dark red edges that creep inward on each heartbeat, then relax.
+        vec2 d = (texCoord - 0.5) * 2.0;
+        float dist = sqrt(d.x * d.x * 0.85 + d.y * d.y);
+        float inner = 0.55 - 0.15 * Beat;
+        float edge = smoothstep(inner, 1.25, dist) * Pain;
+        float painLuma = dot(outColor, LUMA);
+        outColor = mix(vec3(painLuma), outColor, 1.0 - 0.3 * Pain);
+        outColor = outColor + (1.0 - outColor) * 0.10 * Beat * Pain;
+        outColor = mix(outColor, vec3(0.18, 0.02, 0.015), 0.75 * edge);
     }
 
     fragColor = vec4(clamp(outColor, 0.0, 1.0), 1.0);

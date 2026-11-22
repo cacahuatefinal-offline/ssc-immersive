@@ -1,0 +1,29 @@
+{
+  "_about": "Arctic fox senses: SSC's snow fox. Sees and hears like other canines (arctic foxes have the same cones as dogs), but suffers heat, following SSC's own heat rules for the snow fox. Values are for the final stage; earlier stages get a share of them.",
+  "groups": [
+    "shape-shifter-curse:snow_fox_form"
+  ],
+  "colour_vision": {
+    "_about": "Red-green colour-blind (deuteranope) simulation, Machado et al. 2009: two cones, near 430-438 and 555 nm (arctic fox). See docs/ANIMAL_VISION.md.",
+    "red":   [0.367322, 0.860646, -0.227968],
+    "green": [0.280085, 0.672501,  0.047413],
+    "blue":  [-0.011820, 0.042940, 0.968881],
+    "saturation": 1.0
+  },
+  "dusk_colour_loss": 0.6,
+  "daylight_glare": 0.6,
+  "keen_hearing": { "strength": 0.6 },
+  "heat": {
+    "_about": "Copied from SSC's snow fox powers: hot = biome temperature 1.0 or more by day (desert, savanna, badlands) or any Nether biome, -4 hearts after 5 seconds (form_snow_fox_*_desert_health); warm = above 0.7 by day (plains, forests), -2 hearts at stages 2-3 (form_snow_fox_*_plain_health). Burns (SSC's fire and lava damage at stage 3, every 3 seconds) are followed as they happen. Pain in hot biomes after 30 more seconds is our own timer: SSC has no pain there.",
+    "warm_above": 0.7,
+    "hot_above": 1.0,
+    "nether_hot": true,
+    "day_only": true,
+    "hot_delay": 5,
+    "biome_pain_after": 30,
+    "warm_haze": 0.35,
+    "hot_haze": 1.0
+  },
+  "field_of_view": 80,
+  "night_sight": 0.5
+}
