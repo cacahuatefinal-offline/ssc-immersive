@@ -12,5 +12,6 @@
   },
   "dusk_colour_loss": 0.4,
   "daylight_glare": 0.2,
+  "sharpness": { "_about": "Sheep: a horizontal band with a sharp spot in it, 11.7-14 cycles per degree in behaviour tests (sharper than a screen shows). See docs/ANIMAL_VISION.md.", "shape": "band_and_spot", "sharp_zone": 13, "edges": 5, "whole_view": 13 },
   "field_of_view": 95
 }

@@ -1,0 +1,34 @@
+{
+    "targets": [
+        "swap",
+        "blur_h",
+        "blur_v",
+        "world_depth"
+    ],
+    "passes": [
+        {
+            "name": "ssc_immersive_blur_h",
+            "intarget": "minecraft:main",
+            "outtarget": "blur_h",
+            "auxtargets": [
+                { "name": "WorldDepthSampler", "id": "world_depth:depth" },
+                { "name": "DepthSampler", "id": "minecraft:main:depth" }
+            ]
+        },
+        {
+            "name": "ssc_immersive_blur_v",
+            "intarget": "blur_h",
+            "outtarget": "blur_v"
+        },
+        {
+            "name": "ssc_immersive_animal_vision",
+            "intarget": "blur_v",
+            "outtarget": "swap"
+        },
+        {
+            "name": "blit",
+            "intarget": "swap",
+            "outtarget": "minecraft:main"
+        }
+    ]
+}

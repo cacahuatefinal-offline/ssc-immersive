@@ -6,6 +6,7 @@ import dev.sscimmersive.render.ColourVisionRenderer;
 import dev.sscimmersive.sense.SenseState;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.resource.ResourceManager;
@@ -40,5 +41,7 @@ public final class SscImmersiveClient implements ClientModInitializer {
             }
         });
         ClientTickEvents.END_CLIENT_TICK.register(SenseState.INSTANCE::tick);
+        // The world is drawn; the hand comes next, on a cleared depth buffer.
+        WorldRenderEvents.END.register(context -> ColourVisionRenderer.captureWorldDepth(context.tickDelta()));
     }
 }

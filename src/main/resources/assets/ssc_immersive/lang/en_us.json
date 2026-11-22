@@ -25,6 +25,15 @@
   "ssc_immersive.config.heartbeat_sound.tooltip": "A soft heartbeat sound with each throb of heat pain.",
   "ssc_immersive.config.keen_hearing": "Keen hearing",
   "ssc_immersive.config.keen_hearing.tooltip": "Animals with sharp ears hear nearby creatures more clearly: footsteps, growls and other sounds carry farther. Tip: Minecraft's Directional Audio (Music & Sounds) helps tell front from behind with headphones.",
+  "ssc_immersive.config.blurry_vision": "Blurry vision",
+  "ssc_immersive.config.blurry_vision.off": "Off",
+  "ssc_immersive.config.blurry_vision.off.tooltip": "No blur, for any animal.",
+  "ssc_immersive.config.blurry_vision.shaped": "Shaped",
+  "ssc_immersive.config.blurry_vision.shaped.tooltip": "Animals that see less detail than you get a soft blur, but where each one sees sharpest (a band along the horizon or a spot in the middle) stays clear, so it stays playable. The axolotl is short-sighted on land, never underwater.",
+  "ssc_immersive.config.blurry_vision.full_screen": "Full screen",
+  "ssc_immersive.config.blurry_vision.full_screen.tooltip": "One even blur over the whole view, by animal, never too strong to play. The axolotl is short-sighted on land, never underwater.",
+  "ssc_immersive.config.blurry_vision.true_realistic": "True Realistic",
+  "ssc_immersive.config.blurry_vision.true_realistic.tooltip": "Each animal's real sharpness, even where it sees best. Bats and polecats see little more than shapes. Hard to play with.",
   "ssc_immersive.config.instinct_growth": "Senses grow with instinct",
   "ssc_immersive.config.instinct_growth.tooltip": "As your instinct bar fills, your senses slowly become those of your next stage. Off: they change only when you transform."
 }

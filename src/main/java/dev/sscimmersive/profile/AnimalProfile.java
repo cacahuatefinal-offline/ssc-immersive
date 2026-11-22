@@ -16,14 +16,52 @@ import org.jetbrains.annotations.Nullable;
  * @param waterEyes      eyes made for water: underwater the view is clear at once and reaches
  *                       farther, 0 (none) to 1
  * @param heat           how the animal suffers heat, or null if heat doesn't bother it
+ * @param sharpness      how sharp the animal sees and where (for the "Blurry vision" blur), or
+ *                       null for sight as sharp as the screen
+ * @param shortSight     short sight on land (far things blurry, close things sharp; never
+ *                       underwater), or null for none
  * @param fieldOfView    the animal's field of view in degrees, or null to keep the player's own
  * @param nightSight     night vision strength, 0 (none) to 1 (like the potion)
  */
 public record AnimalProfile(String name, float @Nullable [] colourMatrix, float saturation,
                             @Nullable ColourField colourField, float duskColourLoss, float daylightGlare,
                             @Nullable KeenHearing keenHearing, float dryingHaze, float waterEyes,
-                            @Nullable Heat heat, @Nullable Float fieldOfView, float nightSight) {
+                            @Nullable Heat heat, @Nullable Sharpness sharpness, @Nullable ShortSight shortSight,
+                            @Nullable Float fieldOfView, float nightSight) {
     public static final float[] IDENTITY = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+
+    /** Where in the view an animal sees sharpest (fixed to the screen, as the retina is to the head). */
+    public enum SharpShape {
+        /** A horizontal band through the middle of the view (the visual streak of grazing prey). */
+        BAND,
+        /** A spot in the centre (the area centralis of cats). */
+        SPOT,
+        /** A band with a weaker spot in it. */
+        BAND_AND_SPOT
+    }
+
+    /**
+     * How sharply the animal sees, in cycles per degree (a human sees about 60; a screen shows about
+     * 8). The mod turns these into blur for the player's screen size and field of view.
+     *
+     * @param shape     where the view is sharpest
+     * @param zoneSize  size of the sharp zone, 1 = normal, smaller = narrower
+     * @param sharpZone sharpness inside the sharp zone
+     * @param edges     sharpness outside it
+     * @param wholeView sharpness across the whole view, for the even "Full screen" blur
+     */
+    public record Sharpness(SharpShape shape, float zoneSize, float sharpZone, float edges, float wholeView) {
+    }
+
+    /**
+     * Short sight on land: far things blur, close things stay sharp. Underwater there is no blur.
+     *
+     * @param sharpness    sharpness of far things, in cycles per degree
+     * @param clearWithin  blocks within which everything is sharp
+     * @param blurryBeyond blocks beyond which things are fully blurred
+     */
+    public record ShortSight(float sharpness, float clearWithin, float blurryBeyond) {
+    }
 
     /**
      * Better hearing of creatures (mobs and other players). At full strength (1), their sounds carry

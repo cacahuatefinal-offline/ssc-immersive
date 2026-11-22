@@ -1,5 +1,6 @@
 package dev.sscimmersive.sense;
 
+import dev.sscimmersive.config.BlurMode;
 import dev.sscimmersive.config.SensesConfig;
 import dev.sscimmersive.profile.AnimalProfile;
 import dev.sscimmersive.profile.ProfileManager;
@@ -59,6 +60,8 @@ public final class SenseState {
     private static final int DRYNESS_TICKS = 10;
     /** Water eyes see this much farther underwater at full strength (on top of a clear view at once). */
     private static final float WATER_EYES_FOG = 0.5f;
+    /** Short sight comes back over a second after leaving the water (it is gone at once underwater). */
+    private static final int SHORT_SIGHT_RETURN_TICKS = 20;
 
     private final Fader colour = new Fader();
     private final Fader field = new Fader();
@@ -71,8 +74,13 @@ public final class SenseState {
     private final Fader waterEyes = new Fader();
     private final Fader heatHaze = new Fader();
     private final Fader heatPain = new Fader();
+    private final Fader blur = new Fader();
+    private final Fader shortSight = new Fader();
     /** Every effect's on/off fader (stage, instinct, switch), in the order stepAll takes targets. */
-    private final Fader[] effects = {colour, field, dusk, fov, night, glare, hearing, drying, waterEyes, heatHaze, heatPain};
+    private final Fader[] effects = {colour, field, dusk, fov, night, glare, hearing, drying, waterEyes, heatHaze, heatPain,
+            blur, shortSight};
+    /** 1 on land, 0 with the eyes underwater: short sight is gone at once underwater and returns over a second on land. */
+    private final Fader onLand = new Fader();
     /** 0 when moist, 1 when dried out: the air bubbles missing while out of water. */
     private final Fader dryness = new Fader();
     /** 0 in daylight or bright light, 1 in darkness; follows the light at the player's eyes slowly. */
@@ -103,6 +111,7 @@ public final class SenseState {
             }
             HeatSense.INSTANCE.reset();
             dryness.reset();
+            onLand.reset();
             darkness.reset();
             sunlight.reset();
             adapted.reset();
@@ -137,6 +146,8 @@ public final class SenseState {
                 : 1 - player.getAir() / (float) player.getMaxAir();
         dryness.keep();
         dryness.step(MathHelper.clamp(dry, 0, 1), 1f / DRYNESS_TICKS);
+        onLand.keep();
+        onLand.step(player.isSubmergedInWater() ? 0 : 1, 1f / SHORT_SIGHT_RETURN_TICKS, 1);
         HeatSense.INSTANCE.tick(client.world, player, shown == null ? null : shown.heat());
 
         SscBridge.FormInfo form = SscBridge.form(player);
@@ -189,8 +200,11 @@ public final class SenseState {
         float waterEyesTarget = config.waterEyes && shown.waterEyes() > 0 ? strength : 0;
         float heatHazeTarget = config.heatHaze && shown.heat() != null ? strength : 0;
         float heatPainTarget = config.heatPain && shown.heat() != null ? strength : 0;
+        boolean blurOn = config.blurryVision != BlurMode.OFF;
+        float blurTarget = blurOn && shown.sharpness() != null ? strength : 0;
+        float shortSightTarget = blurOn && shown.shortSight() != null ? strength : 0;
         stepAll(colourTarget, fieldTarget, duskTarget, fovTarget, nightTarget, glareTarget, hearingTarget,
-                dryingTarget, waterEyesTarget, heatHazeTarget, heatPainTarget);
+                dryingTarget, waterEyesTarget, heatHazeTarget, heatPainTarget, blurTarget, shortSightTarget);
     }
 
     /** Moves every effect's fader toward its target, in the order of {@link #effects}. */
@@ -320,6 +334,26 @@ public final class SenseState {
     /** How much farther water fog reaches with water eyes: 1 = normal. */
     public float waterFogFactor() {
         return 1 + WATER_EYES_FOG * waterEyes();
+    }
+
+    /** How far the sharpness blur is applied right now (stage, instinct, switch), 0 to 1. */
+    public float blurStrength(float tickDelta) {
+        return blur.get(tickDelta);
+    }
+
+    /** The shown profile's sharpness, or null for sight as sharp as the screen. */
+    public AnimalProfile.@Nullable Sharpness sharpness() {
+        return shown == null ? null : shown.sharpness();
+    }
+
+    /** How far short sight is applied right now, 0 to 1: 0 underwater, where water eyes see clearly. */
+    public float shortSightStrength(float tickDelta) {
+        return shortSight.get(tickDelta) * onLand.get(tickDelta);
+    }
+
+    /** The shown profile's short sight on land, or null for none. */
+    public AnimalProfile.@Nullable ShortSight shortSight() {
+        return shown == null ? null : shown.shortSight();
     }
 
     /** The shown profile's hearing, or null for normal hearing. */

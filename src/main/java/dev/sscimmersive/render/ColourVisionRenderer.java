@@ -1,51 +1,95 @@
 package dev.sscimmersive.render;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.sscimmersive.SscImmersiveClient;
 import dev.sscimmersive.profile.AnimalProfile;
 import dev.sscimmersive.sense.SenseState;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.PostEffectPass;
 import net.minecraft.client.gl.PostEffectProcessor;
 import net.minecraft.util.Identifier;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
- * The colour screen filter: our own post-effect processor (like SSC's TransformFX_V2), so the
- * vanilla post-effect slot stays free for spectator mob vision. Our program
- * ({@code shaders/program/ssc_immersive_animal_vision}) applies a colour matrix, then a saturation
- * that can differ between the bottom and the top of the view. It carries four effects, each with
- * its own switch: daylight glare, colour vision (matrix and saturation), the colour field and dusk
- * colour loss.
- * Drawn after the world and the hand, before the HUD (see GameRendererMixin).
+ * The screen filter: our own post-effect processors (like SSC's TransformFX_V2), so the vanilla
+ * post-effect slot stays free for spectator mob vision. Two chains:
+ * <ul>
+ *   <li>{@code animal_vision}: our program {@code ssc_immersive_animal_vision} (daylight glare,
+ *   colour vision, the colour field, dusk colour loss, drying haze, heat haze and pain);</li>
+ *   <li>{@code animal_vision_blur}: the same with blurry vision in front of it (two passes,
+ *   {@code ssc_immersive_blur_h} and {@code _v}), used only while there is blur to show.</li>
+ * </ul>
+ * Drawn after the world and the hand, before the HUD (see GameRendererMixin). The world's depth is
+ * copied just before the hand is drawn ({@link #captureWorldDepth}), for short sight by distance
+ * and to keep the player's own hand sharp.
  */
 public final class ColourVisionRenderer {
-    private static final Identifier SHADER = SscImmersiveClient.id("shaders/post/animal_vision.json");
+    private static final Identifier PLAIN = SscImmersiveClient.id("shaders/post/animal_vision.json");
+    private static final Identifier BLUR = SscImmersiveClient.id("shaders/post/animal_vision_blur.json");
+    private static final String[] VISION_UNIFORMS = {"RedMatrix", "GreenMatrix", "BlueMatrix", "Saturation",
+            "LowerSaturation", "FieldStart", "FieldEnd", "Glare", "Dazzle", "Haze", "Heat", "Pain", "Beat"};
+    private static final String[] BLUR_UNIFORMS = {"BlurShape", "BlurZoneSize", "BlurZone", "BlurEdge", "BlurFar",
+            "FarStart", "FarEnd", "DepthNear", "DepthFar", "DepthOk"};
 
-    private static PostEffectProcessor processor;
-    private static GlUniform red;
-    private static GlUniform green;
-    private static GlUniform blue;
-    private static GlUniform saturation;
-    private static GlUniform lowerSaturation;
-    private static GlUniform fieldStart;
-    private static GlUniform fieldEnd;
-    private static GlUniform glareUniform;
-    private static GlUniform dazzleUniform;
-    private static GlUniform hazeUniform;
-    private static GlUniform heatUniform;
-    private static GlUniform painUniform;
-    private static GlUniform beatUniform;
+    private static @Nullable Chain plain;
+    private static @Nullable Chain blurred;
     private static boolean failed;
-    private static int width = -1;
-    private static int height = -1;
+    /** True when the world's depth was copied this frame and the copy worked. */
+    private static boolean depthCaptured;
+    private static boolean depthFailureLogged;
 
     private ColourVisionRenderer() {
+    }
+
+    /** Called when the world is drawn, before the hand: copies the world's depth while there is blur to show. */
+    public static void captureWorldDepth(float tickDelta) {
+        depthCaptured = false;
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.world == null || !blur(client, tickDelta).active()) {
+            return;
+        }
+        Chain chain = blurChain(client);
+        if (chain == null) {
+            return;
+        }
+        Framebuffer main = client.getFramebuffer();
+        chain.resize(main.textureWidth, main.textureHeight);
+        Framebuffer copy = chain.processor.getSecondaryTarget("world_depth");
+        if (copy == null) {
+            return;
+        }
+        int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        for (int i = 0; i < 8 && GlStateManager._getError() != GL11.GL_NO_ERROR; i++) {
+            // clear older errors, so the check below only sees the copy's
+        }
+        copy.copyDepthFrom(main);
+        int error = GlStateManager._getError();
+        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+        depthCaptured = error == GL11.GL_NO_ERROR;
+        if (!depthCaptured && !depthFailureLogged) {
+            depthFailureLogged = true;
+            SscImmersiveClient.LOGGER.warn("Could not copy the world's depth (GL error {}); short sight guesses distance from "
+                    + "the screen height and the hand is blurred with the rest", error);
+        }
     }
 
     public static void render(float tickDelta) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.world == null) {
+            depthCaptured = false;
             return;
         }
         SenseState senses = SenseState.INSTANCE;
@@ -56,20 +100,21 @@ public final class ColourVisionRenderer {
         float haze = senses.dryingHaze(tickDelta);
         float heat = senses.heatHaze(tickDelta);
         float pain = senses.heatPain(tickDelta);
-        if (strength <= 0.001f && fieldStrength <= 0.001f && dusk <= 0.001f && glare <= 0.001f && haze <= 0.001f
-                && heat <= 0.001f && pain <= 0.001f) {
+        BlurSettings blur = blur(client, tickDelta);
+        boolean filter = strength > 0.001f || fieldStrength > 0.001f || dusk > 0.001f || glare > 0.001f || haze > 0.001f
+                || heat > 0.001f || pain > 0.001f;
+        if (!filter && !blur.active()) {
+            depthCaptured = false;
             return;
         }
-        if (!ensureProcessor(client)) {
+        Chain chain = blur.active() ? blurChain(client) : plainChain(client);
+        if (chain == null) {
+            depthCaptured = false;
             return;
         }
-        int w = client.getWindow().getFramebufferWidth();
-        int h = client.getWindow().getFramebufferHeight();
-        if (w != width || h != height) {
-            processor.setupDimensions(w, h);
-            width = w;
-            height = h;
-        }
+        Framebuffer main = client.getFramebuffer();
+        chain.resize(main.textureWidth, main.textureHeight);
+
         float[] matrix = senses.colourMatrix();
         if (matrix == null) {
             matrix = AnimalProfile.IDENTITY;
@@ -78,95 +123,184 @@ public final class ColourVisionRenderer {
         for (int i = 0; i < 9; i++) {
             m[i] = AnimalProfile.IDENTITY[i] + (matrix[i] - AnimalProfile.IDENTITY[i]) * strength;
         }
-        red.set(m[0], m[1], m[2]);
-        green.set(m[3], m[4], m[5]);
-        blue.set(m[6], m[7], m[8]);
-
+        chain.set("RedMatrix", m[0], m[1], m[2]);
+        chain.set("GreenMatrix", m[3], m[4], m[5]);
+        chain.set("BlueMatrix", m[6], m[7], m[8]);
         float top = (1 + (senses.colourSaturation() - 1) * strength) * (1 - dusk);
         AnimalProfile.ColourField field = senses.colourField();
         float bottom = top;
         if (field != null) {
             bottom = top * (1 + (field.lowerSaturation() - 1) * fieldStrength);
-            fieldStart.set(field.from());
-            fieldEnd.set(field.to());
+            chain.set("FieldStart", field.from());
+            chain.set("FieldEnd", field.to());
         } else {
-            fieldStart.set(0f);
-            fieldEnd.set(1f);
+            chain.set("FieldStart", 0f);
+            chain.set("FieldEnd", 1f);
         }
-        saturation.set(top);
-        lowerSaturation.set(bottom);
-        glareUniform.set(glare);
-        dazzleUniform.set(senses.daylightDazzle(tickDelta));
-        hazeUniform.set(haze);
-        heatUniform.set(heat);
-        painUniform.set(pain);
-        beatUniform.set(pain > 0.001f ? senses.heartbeat(tickDelta) : 0f);
+        chain.set("Saturation", top);
+        chain.set("LowerSaturation", bottom);
+        chain.set("Glare", glare);
+        chain.set("Dazzle", senses.daylightDazzle(tickDelta));
+        chain.set("Haze", haze);
+        chain.set("Heat", heat);
+        chain.set("Pain", pain);
+        chain.set("Beat", pain > 0.001f ? senses.heartbeat(tickDelta) : 0f);
+        if (chain == blurred) {
+            chain.set("BlurShape", blur.shape());
+            chain.set("BlurZoneSize", blur.zoneSize());
+            chain.set("BlurZone", blur.zone());
+            chain.set("BlurEdge", blur.edge());
+            chain.set("BlurFar", blur.far());
+            chain.set("FarStart", blur.farStart());
+            chain.set("FarEnd", blur.farEnd());
+            chain.set("DepthNear", 0.05f);
+            chain.set("DepthFar", client.gameRenderer.getFarPlaneDistance());
+            chain.set("DepthOk", depthCaptured ? 1f : 0f);
+        }
+        lastBlur = chain == blurred ? blur : BlurSettings.NONE;
+        lastDepthOk = chain == blurred && depthCaptured;
 
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableBlend();
         RenderSystem.resetTextureMatrix();
+        int mainFilter = main.texFilter;
         try {
-            processor.render(tickDelta);
-        } finally {
-            client.getFramebuffer().beginWrite(true);
-            RenderSystem.depthMask(true);
-            RenderSystem.enableDepthTest();
-        }
-    }
-
-    private static boolean ensureProcessor(MinecraftClient client) {
-        if (processor != null) {
-            return true;
-        }
-        if (failed) {
-            return false;
-        }
-        try {
-            processor = new PostEffectProcessor(client.getTextureManager(), client.getResourceManager(), client.getFramebuffer(), SHADER);
-            width = -1;
-            for (PostEffectPass pass : processor.passes) {
-                if (pass.getProgram().getUniformByName("RedMatrix") != null) {
-                    red = pass.getProgram().getUniformByName("RedMatrix");
-                    green = pass.getProgram().getUniformByName("GreenMatrix");
-                    blue = pass.getProgram().getUniformByName("BlueMatrix");
-                    saturation = pass.getProgram().getUniformByName("Saturation");
-                    lowerSaturation = pass.getProgram().getUniformByName("LowerSaturation");
-                    fieldStart = pass.getProgram().getUniformByName("FieldStart");
-                    fieldEnd = pass.getProgram().getUniformByName("FieldEnd");
-                    glareUniform = pass.getProgram().getUniformByName("Glare");
-                    dazzleUniform = pass.getProgram().getUniformByName("Dazzle");
-                    hazeUniform = pass.getProgram().getUniformByName("Haze");
-                    heatUniform = pass.getProgram().getUniformByName("Heat");
-                    painUniform = pass.getProgram().getUniformByName("Pain");
-                    beatUniform = pass.getProgram().getUniformByName("Beat");
-                    break;
+            if (chain == blurred) {
+                // Linear filtering, so the blur's spread-out taps blend neighbouring pixels.
+                main.setTexFilter(GL11.GL_LINEAR);
+                Framebuffer half = chain.processor.getSecondaryTarget("blur_h");
+                if (half != null) {
+                    half.setTexFilter(GL11.GL_LINEAR);
                 }
             }
-            if (red == null || green == null || blue == null || saturation == null || lowerSaturation == null
-                    || fieldStart == null || fieldEnd == null || glareUniform == null || dazzleUniform == null
-                    || hazeUniform == null || heatUniform == null || painUniform == null || beatUniform == null) {
-                throw new IllegalStateException("animal vision shader uniforms not found");
+            chain.processor.render(tickDelta);
+        } finally {
+            if (chain == blurred) {
+                main.setTexFilter(mainFilter);
             }
-            return true;
+            main.beginWrite(true);
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+            depthCaptured = false;
+        }
+    }
+
+    private static BlurSettings blur(MinecraftClient client, float tickDelta) {
+        double playerFov = client.options.getFov().getValue();
+        double fov = SenseState.INSTANCE.fieldOfView(playerFov, tickDelta);
+        return BlurSettings.now(tickDelta, client.getWindow().getFramebufferHeight(), fov);
+    }
+
+    /** For tests: the blur used by the last frame drawn, and whether it had the world's depth. */
+    private static BlurSettings lastBlur = BlurSettings.NONE;
+    private static boolean lastDepthOk;
+
+    public static BlurSettings lastBlur() {
+        return lastBlur;
+    }
+
+    public static boolean lastDepthOk() {
+        return lastDepthOk;
+    }
+
+    private static @Nullable Chain plainChain(MinecraftClient client) {
+        if (plain == null) {
+            plain = load(client, PLAIN, VISION_UNIFORMS);
+        }
+        return plain;
+    }
+
+    private static @Nullable Chain blurChain(MinecraftClient client) {
+        if (blurred == null) {
+            blurred = load(client, BLUR, VISION_UNIFORMS, BLUR_UNIFORMS);
+        }
+        return blurred;
+    }
+
+    private static @Nullable Chain load(MinecraftClient client, Identifier id, String[]... required) {
+        if (failed) {
+            return null;
+        }
+        try {
+            Chain chain = new Chain(client, id);
+            for (String[] names : required) {
+                for (String name : names) {
+                    if (!chain.uniforms.containsKey(name)) {
+                        throw new IllegalStateException("uniform " + name + " not found in " + id);
+                    }
+                }
+            }
+            return chain;
         } catch (Exception e) {
-            SscImmersiveClient.LOGGER.error("Colour vision filter disabled until resources reload (F3+T)", e);
+            SscImmersiveClient.LOGGER.error("Screen filter disabled until resources reload (F3+T)", e);
             close();
             failed = true;
-            return false;
+            return null;
         } finally {
             client.getFramebuffer().beginWrite(true);
         }
     }
 
-    /** Called on resource reload: the processor is rebuilt on next use. */
+    /** Called on resource reload: the processors are rebuilt on next use. */
     public static void close() {
-        if (processor != null) {
-            processor.close();
+        if (plain != null) {
+            plain.processor.close();
         }
-        processor = null;
-        red = green = blue = saturation = lowerSaturation = fieldStart = fieldEnd = glareUniform = dazzleUniform
-                = hazeUniform = heatUniform = painUniform = beatUniform = null;
+        if (blurred != null) {
+            blurred.processor.close();
+        }
+        plain = null;
+        blurred = null;
         failed = false;
+        depthCaptured = false;
+        depthFailureLogged = false;
+    }
+
+    /** One post-effect processor and its uniforms by name (a name can be in several passes). */
+    private static final class Chain {
+        final PostEffectProcessor processor;
+        final Map<String, List<GlUniform>> uniforms = new HashMap<>();
+        private int width = -1;
+        private int height = -1;
+
+        Chain(MinecraftClient client, Identifier id) throws IOException {
+            processor = new PostEffectProcessor(client.getTextureManager(), client.getResourceManager(), client.getFramebuffer(), id);
+            for (PostEffectPass pass : processor.passes) {
+                for (String name : VISION_UNIFORMS) {
+                    add(pass, name);
+                }
+                for (String name : BLUR_UNIFORMS) {
+                    add(pass, name);
+                }
+            }
+        }
+
+        private void add(PostEffectPass pass, String name) {
+            GlUniform uniform = pass.getProgram().getUniformByName(name);
+            if (uniform != null) {
+                uniforms.computeIfAbsent(name, k -> new ArrayList<>()).add(uniform);
+            }
+        }
+
+        void resize(int w, int h) {
+            if (w != width || h != height) {
+                processor.setupDimensions(w, h);
+                width = w;
+                height = h;
+            }
+        }
+
+        void set(String name, float value) {
+            for (GlUniform uniform : uniforms.getOrDefault(name, List.of())) {
+                uniform.set(value);
+            }
+        }
+
+        void set(String name, float x, float y, float z) {
+            for (GlUniform uniform : uniforms.getOrDefault(name, List.of())) {
+                uniform.set(x, y, z);
+            }
+        }
     }
 }

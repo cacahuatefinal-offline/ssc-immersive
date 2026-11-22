@@ -41,6 +41,12 @@ public class SensesConfigScreen extends Screen {
         toggle(right, y + 72, "keen_hearing", config.keenHearing, v -> config.keenHearing = v);
         toggle(right, y + 96, "heartbeat_sound", config.heartbeatSound, v -> config.heartbeatSound = v);
         toggle(right, y + 120, "instinct_growth", config.instinctGrowth, v -> config.instinctGrowth = v);
+        String blur = "ssc_immersive.config.blurry_vision";
+        addDrawableChild(CyclingButtonWidget.<BlurMode>builder(m -> Text.translatable(blur + "." + m.key()))
+                .values(BlurMode.values())
+                .initially(config.blurryVision)
+                .tooltip(m -> Tooltip.of(Text.translatable(blur + "." + m.key() + ".tooltip")))
+                .build(right, y + 144, 190, 20, Text.translatable(blur), (button, m) -> config.blurryVision = m));
         addDrawableChild(ButtonWidget.builder(ScreenTexts.DONE, b -> close()).dimensions(width / 2 - 100, y + 176, 200, 20).build());
     }
 

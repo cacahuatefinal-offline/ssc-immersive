@@ -12,6 +12,7 @@
   },
   "dusk_colour_loss": 0.3,
   "daylight_glare": 0.9,
+  "short_sight": { "_about": "Eyes made for water are short-sighted in air: on land far things blur and close things stay sharp. Underwater there is no blur. See docs/ANIMAL_VISION.md.", "sharpness": 1.0, "clear_within": 3, "blurry_beyond": 12 },
   "drying_haze": 1.0,
   "water_eyes": 1.0
 }

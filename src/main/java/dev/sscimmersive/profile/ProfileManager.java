@@ -14,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.Reader;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -107,9 +108,25 @@ public final class ProfileManager implements SimpleSynchronousResourceReloadList
                     number(h, "hot_delay", 5), number(h, "biome_pain_after", 30),
                     number(h, "warm_haze", 0.35f), number(h, "hot_haze", 1.0f));
         }
+        AnimalProfile.Sharpness sharpness = null;
+        if (json.has("sharpness")) {
+            JsonObject s = json.getAsJsonObject("sharpness");
+            String shapeName = s.has("shape") ? s.get("shape").getAsString() : "spot";
+            AnimalProfile.SharpShape shape = AnimalProfile.SharpShape.valueOf(shapeName.toUpperCase(Locale.ROOT));
+            float sharpZone = number(s, "sharp_zone", 60);
+            sharpness = new AnimalProfile.Sharpness(shape, number(s, "zone_size", 1), sharpZone,
+                    number(s, "edges", sharpZone), number(s, "whole_view", sharpZone));
+        }
+        AnimalProfile.ShortSight shortSight = null;
+        if (json.has("short_sight")) {
+            JsonObject s = json.getAsJsonObject("short_sight");
+            shortSight = new AnimalProfile.ShortSight(number(s, "sharpness", 2), number(s, "clear_within", 3),
+                    number(s, "blurry_beyond", 12));
+        }
         Float fov = json.has("field_of_view") ? json.get("field_of_view").getAsFloat() : null;
         float night = number(json, "night_sight", 0);
-        return new AnimalProfile(name, matrix, saturation, field, dusk, glare, hearing, drying, waterEyes, heat, fov, night);
+        return new AnimalProfile(name, matrix, saturation, field, dusk, glare, hearing, drying, waterEyes, heat,
+                sharpness, shortSight, fov, night);
     }
 
     private static float number(JsonObject json, String key, float fallback) {

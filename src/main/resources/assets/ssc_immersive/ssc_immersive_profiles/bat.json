@@ -13,5 +13,6 @@
   "dusk_colour_loss": 0.8,
   "daylight_glare": 1.0,
   "keen_hearing": { "strength": 0.8 },
+  "sharpness": { "_about": "Bats have the lowest sharpness of all mammals (median 0.6 cycles per degree), sharpest in a central spot. See docs/ANIMAL_VISION.md.", "shape": "spot", "sharp_zone": 0.6, "edges": 0.24, "whole_view": 0.6 },
   "night_sight": 0.5
 }

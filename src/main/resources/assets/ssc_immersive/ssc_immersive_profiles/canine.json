@@ -15,6 +15,7 @@
   "dusk_colour_loss": 0.6,
   "daylight_glare": 0.6,
   "keen_hearing": { "strength": 0.6 },
+  "sharpness": { "_about": "Wolves see sharpest in a fairly even horizontal band, about 12 cycles per degree (sharper than a screen shows); about 3 times less outside it, which shows only as a faint softness. See docs/ANIMAL_VISION.md.", "shape": "band", "zone_size": 1.2, "sharp_zone": 12, "edges": 4, "whole_view": 12 },
   "field_of_view": 80,
   "night_sight": 0.5
 }

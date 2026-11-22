@@ -24,6 +24,7 @@
     "warm_haze": 0.35,
     "hot_haze": 1.0
   },
+  "sharpness": { "_about": "Foxes: about 6-9 cycles per degree (arctic fox about 9, estimated from the retina), probably in a band like the wolf. Only a faint softness at the edges. See docs/ANIMAL_VISION.md.", "shape": "band", "zone_size": 1.2, "sharp_zone": 9, "edges": 3.5, "whole_view": 9 },
   "field_of_view": 80,
   "night_sight": 0.5
 }

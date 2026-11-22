@@ -29,6 +29,8 @@ public final class SensesConfig {
     public boolean waterEyes = true;
     public boolean heatHaze = true;
     public boolean heatPain = true;
+    /** Blur from the animal's low sharpness: off, shaped (default), full screen or true realistic. */
+    public BlurMode blurryVision = BlurMode.SHAPED;
     /** A soft heartbeat sound with each throb of heat pain. Off by default: try it first. */
     public boolean heartbeatSound = false;
     /** Senses grow with the instinct bar between stages (off: they change only when the stage changes). */
@@ -43,6 +45,9 @@ public final class SensesConfig {
             try (Reader reader = Files.newBufferedReader(FILE, StandardCharsets.UTF_8)) {
                 SensesConfig loaded = GSON.fromJson(reader, SensesConfig.class);
                 if (loaded != null) {
+                    if (loaded.blurryVision == null) {
+                        loaded.blurryVision = BlurMode.SHAPED;   // missing or misspelled in the file
+                    }
                     instance = loaded;
                 }
             } catch (Exception e) {
