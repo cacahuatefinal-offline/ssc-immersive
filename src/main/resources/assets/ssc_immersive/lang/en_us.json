@@ -47,7 +47,9 @@
   "ssc_immersive.config.blurry_vision.full_screen": "Full screen",
   "ssc_immersive.config.blurry_vision.full_screen.tooltip": "One even blur over the whole view, by animal, never too strong to play. The axolotl is short-sighted on land, never underwater.",
   "ssc_immersive.config.blurry_vision.true_realistic": "True Realistic",
-  "ssc_immersive.config.blurry_vision.true_realistic.tooltip": "Each animal's real sharpness, even where it sees best. Bats and polecats see little more than shapes. Hard to play with.",
+  "ssc_immersive.config.blurry_vision.true_realistic.tooltip": "Each animal's real sharpness, even where it sees best. Polecats see little more than shapes. Hard to play with. (The bat keeps the Shaped blur here for now.)",
+  "ssc_immersive.config.echolocation": "Echolocation",
+  "ssc_immersive.config.echolocation.tooltip": "Bats see with sound: what is near you (about 8 blocks) stays clear even through blurry eyes, fading back by 16 blocks. Only shows when Blurry vision is on.",
   "ssc_immersive.config.instinct_growth": "Senses grow with instinct",
   "ssc_immersive.config.instinct_growth.tooltip": "As your instinct bar fills, your senses slowly become those of your next stage. Off: they change only when you transform."
 }

@@ -20,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
  *                       null for sight as sharp as the screen
  * @param shortSight     short sight on land (far things blurry, close things sharp; never
  *                       underwater), or null for none
+ * @param echolocation   seeing by echoes (bats), or null for none
  * @param fieldOfView    the animal's field of view in degrees, or null to keep the player's own
  * @param nightSight     night vision strength, 0 (none) to 1 (like the potion)
  */
@@ -27,7 +28,21 @@ public record AnimalProfile(String name, float @Nullable [] colourMatrix, float 
                             @Nullable ColourField colourField, float duskColourLoss, float daylightGlare,
                             @Nullable KeenHearing keenHearing, float dryingHaze, float waterEyes,
                             @Nullable Heat heat, @Nullable Sharpness sharpness, @Nullable ShortSight shortSight,
-                            @Nullable Float fieldOfView, float nightSight) {
+                            @Nullable Echolocation echolocation, @Nullable Float fieldOfView, float nightSight) {
+
+    /**
+     * Echolocation as a clear sound bubble: what is near is clear even through blurry eyes (the
+     * echoes give a sharp picture of it), fading back to the eyes' own blur farther away. It only
+     * shows when there is blur to clear.
+     *
+     * @param clearWithin  blocks within which everything is clear
+     * @param range        blocks by which the eyes' blur is back
+     * @param farSharpness sharpness (cycles per degree) of things beyond the bubble in Shaped and
+     *                     Full screen, instead of the playable limit there (near things are clear,
+     *                     so far ones can be blurrier); 0 = the usual blur
+     */
+    public record Echolocation(float clearWithin, float range, float farSharpness) {
+    }
     public static final float[] IDENTITY = {1, 0, 0, 0, 1, 0, 0, 0, 1};
 
     /** Where in the view an animal sees sharpest (fixed to the screen, as the retina is to the head). */
@@ -49,8 +64,12 @@ public record AnimalProfile(String name, float @Nullable [] colourMatrix, float 
      * @param sharpZone sharpness inside the sharp zone
      * @param edges     sharpness outside it
      * @param wholeView sharpness across the whole view, for the even "Full screen" blur
+     * @param trueRealistic whether the "True Realistic" choice applies to this animal; if not, it
+     *                      gets the Shaped blur there instead (the bat, until its echolocation
+     *                      can stand in for its eyes)
      */
-    public record Sharpness(SharpShape shape, float zoneSize, float sharpZone, float edges, float wholeView) {
+    public record Sharpness(SharpShape shape, float zoneSize, float sharpZone, float edges, float wholeView,
+                            boolean trueRealistic) {
     }
 
     /**

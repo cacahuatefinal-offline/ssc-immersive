@@ -25,6 +25,7 @@ public final class SensesConfig {
     public boolean nightSight = true;
     public boolean daylightGlare = true;
     public boolean keenHearing = true;
+    public boolean echolocation = true;
     public boolean dryingHaze = true;
     public boolean waterEyes = true;
     public boolean heatHaze = true;

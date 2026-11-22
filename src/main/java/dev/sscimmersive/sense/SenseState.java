@@ -76,9 +76,10 @@ public final class SenseState {
     private final Fader heatPain = new Fader();
     private final Fader blur = new Fader();
     private final Fader shortSight = new Fader();
+    private final Fader echo = new Fader();
     /** Every effect's on/off fader (stage, instinct, switch), in the order stepAll takes targets. */
     private final Fader[] effects = {colour, field, dusk, fov, night, glare, hearing, drying, waterEyes, heatHaze, heatPain,
-            blur, shortSight};
+            blur, shortSight, echo};
     /** 1 on land, 0 with the eyes underwater: short sight is gone at once underwater and returns over a second on land. */
     private final Fader onLand = new Fader();
     /** 0 when moist, 1 when dried out: the air bubbles missing while out of water. */
@@ -203,8 +204,9 @@ public final class SenseState {
         boolean blurOn = config.blurryVision != BlurMode.OFF;
         float blurTarget = blurOn && shown.sharpness() != null ? strength : 0;
         float shortSightTarget = blurOn && shown.shortSight() != null ? strength : 0;
+        float echoTarget = config.echolocation && shown.echolocation() != null ? strength : 0;
         stepAll(colourTarget, fieldTarget, duskTarget, fovTarget, nightTarget, glareTarget, hearingTarget,
-                dryingTarget, waterEyesTarget, heatHazeTarget, heatPainTarget, blurTarget, shortSightTarget);
+                dryingTarget, waterEyesTarget, heatHazeTarget, heatPainTarget, blurTarget, shortSightTarget, echoTarget);
     }
 
     /** Moves every effect's fader toward its target, in the order of {@link #effects}. */
@@ -354,6 +356,16 @@ public final class SenseState {
     /** The shown profile's short sight on land, or null for none. */
     public AnimalProfile.@Nullable ShortSight shortSight() {
         return shown == null ? null : shown.shortSight();
+    }
+
+    /** How far echolocation clears what is near right now (stage, instinct, switch), 0 to 1. Day and night alike. */
+    public float echolocation(float tickDelta) {
+        return echolocationProfile() == null ? 0 : echo.get(tickDelta);
+    }
+
+    /** The shown profile's echolocation, or null for none. */
+    public AnimalProfile.@Nullable Echolocation echolocationProfile() {
+        return shown == null ? null : shown.echolocation();
     }
 
     /** The shown profile's hearing, or null for normal hearing. */

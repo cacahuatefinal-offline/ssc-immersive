@@ -12,6 +12,7 @@ import net.minecraft.client.gl.PostEffectPass;
 import net.minecraft.client.gl.PostEffectProcessor;
 import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
@@ -40,7 +41,17 @@ public final class ColourVisionRenderer {
     private static final String[] VISION_UNIFORMS = {"RedMatrix", "GreenMatrix", "BlueMatrix", "Saturation",
             "LowerSaturation", "FieldStart", "FieldEnd", "Glare", "Dazzle", "Haze", "Heat", "Pain", "Beat"};
     private static final String[] BLUR_UNIFORMS = {"BlurShape", "BlurZoneSize", "BlurZone", "BlurEdge", "BlurFar",
-            "FarStart", "FarEnd", "DepthNear", "DepthFar", "DepthOk"};
+            "FarStart", "FarEnd", "DepthA", "DepthB", "DepthOk", "ProjScaleX", "ProjScaleY", "EchoStrength", "EchoClear", "EchoFar",
+            "EchoRange"};
+    /**
+     * The world's projection when its depth was copied, for real distances on screen: distance =
+     * depthB / (ndc depth + depthA), sideways = ndc x * scaleX * distance. Read from the game, as
+     * mods change it (Pehkui moves the near plane for small players).
+     */
+    private static float depthA = -1;
+    private static float depthB = -0.1f;
+    private static float projScaleX = 1;
+    private static float projScaleY = 1;
 
     private static @Nullable Chain plain;
     private static @Nullable Chain blurred;
@@ -56,7 +67,7 @@ public final class ColourVisionRenderer {
     public static void captureWorldDepth(float tickDelta) {
         depthCaptured = false;
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client.world == null || !blur(client, tickDelta).active()) {
+        if (client.world == null || !needsDepth(blur(client, tickDelta), tickDelta)) {
             return;
         }
         Chain chain = blurChain(client);
@@ -76,6 +87,13 @@ public final class ColourVisionRenderer {
         }
         copy.copyDepthFrom(main);
         int error = GlStateManager._getError();
+        Matrix4f projection = RenderSystem.getProjectionMatrix();
+        if (projection.m00() != 0 && projection.m11() != 0) {
+            depthA = projection.m22();
+            depthB = projection.m32();
+            projScaleX = 1 / projection.m00();
+            projScaleY = 1 / projection.m11();
+        }
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
         depthCaptured = error == GL11.GL_NO_ERROR;
@@ -103,11 +121,12 @@ public final class ColourVisionRenderer {
         BlurSettings blur = blur(client, tickDelta);
         boolean filter = strength > 0.001f || fieldStrength > 0.001f || dusk > 0.001f || glare > 0.001f || haze > 0.001f
                 || heat > 0.001f || pain > 0.001f;
-        if (!filter && !blur.active()) {
+        boolean depthEffects = needsDepth(blur, tickDelta);
+        if (!filter && !depthEffects) {
             depthCaptured = false;
             return;
         }
-        Chain chain = blur.active() ? blurChain(client) : plainChain(client);
+        Chain chain = depthEffects ? blurChain(client) : plainChain(client);
         if (chain == null) {
             depthCaptured = false;
             return;
@@ -153,9 +172,20 @@ public final class ColourVisionRenderer {
             chain.set("BlurFar", blur.far());
             chain.set("FarStart", blur.farStart());
             chain.set("FarEnd", blur.farEnd());
-            chain.set("DepthNear", 0.05f);
-            chain.set("DepthFar", client.gameRenderer.getFarPlaneDistance());
+            chain.set("DepthA", depthA);
+            chain.set("DepthB", depthB);
             chain.set("DepthOk", depthCaptured ? 1f : 0f);
+            chain.set("ProjScaleX", projScaleX);
+            chain.set("ProjScaleY", projScaleY);
+            AnimalProfile.Echolocation echo = senses.echolocationProfile();
+            float echoStrength = echo == null || !depthCaptured ? 0 : senses.echolocation(tickDelta);
+            chain.set("EchoStrength", echoStrength);
+            chain.set("EchoClear", echo == null ? 8 : echo.clearWithin());
+            chain.set("EchoRange", echo == null ? 16 : echo.range());
+            chain.set("EchoFar", depthCaptured ? blur.echoFar() : 0f);
+            lastEchoStrength = echoStrength;
+        } else {
+            lastEchoStrength = 0;
         }
         lastBlur = chain == blurred ? blur : BlurSettings.NONE;
         lastDepthOk = chain == blurred && depthCaptured;
@@ -195,6 +225,22 @@ public final class ColourVisionRenderer {
     /** For tests: the blur used by the last frame drawn, and whether it had the world's depth. */
     private static BlurSettings lastBlur = BlurSettings.NONE;
     private static boolean lastDepthOk;
+    private static float lastEchoStrength;
+
+    /** For tests: echolocation's strength in the last frame drawn. */
+    public static float lastEchoStrength() {
+        return lastEchoStrength;
+    }
+
+    /** For tests: the world's near plane in blocks, from the projection read with the depth. */
+    public static float nearPlane() {
+        return depthB / (depthA - 1);
+    }
+
+    /** Effects that need the world's depth (and so the longer chain): blur and short sight. Echolocation only clears blur. */
+    private static boolean needsDepth(BlurSettings blur, float tickDelta) {
+        return blur.active();
+    }
 
     public static BlurSettings lastBlur() {
         return lastBlur;

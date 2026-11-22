@@ -135,7 +135,8 @@ public final class ProfileManager implements SimpleSynchronousResourceReloadList
             AnimalProfile.SharpShape shape = AnimalProfile.SharpShape.valueOf(shapeName.toUpperCase(Locale.ROOT));
             float sharpZone = number(s, "sharp_zone", 60);
             sharpness = new AnimalProfile.Sharpness(shape, number(s, "zone_size", 1), sharpZone,
-                    number(s, "edges", sharpZone), number(s, "whole_view", sharpZone));
+                    number(s, "edges", sharpZone), number(s, "whole_view", sharpZone),
+                    !s.has("true_realistic") || s.get("true_realistic").getAsBoolean());
         }
         AnimalProfile.ShortSight shortSight = null;
         if (json.has("short_sight")) {
@@ -143,10 +144,17 @@ public final class ProfileManager implements SimpleSynchronousResourceReloadList
             shortSight = new AnimalProfile.ShortSight(number(s, "sharpness", 2), number(s, "clear_within", 3),
                     number(s, "blurry_beyond", 12));
         }
+        AnimalProfile.Echolocation echo = null;
+        if (json.has("echolocation")) {
+            JsonObject e = json.getAsJsonObject("echolocation");
+            float clear = Math.max(0, number(e, "clear_within", 8));
+            echo = new AnimalProfile.Echolocation(clear, Math.max(clear + 0.5f, number(e, "range", 16)),
+                    Math.max(0, number(e, "far_sharpness", 0)));
+        }
         Float fov = json.has("field_of_view") ? json.get("field_of_view").getAsFloat() : null;
         float night = number(json, "night_sight", 0);
         return new AnimalProfile(name, matrix, saturation, field, dusk, glare, hearing, drying, waterEyes, heat,
-                sharpness, shortSight, fov, night);
+                sharpness, shortSight, echo, fov, night);
     }
 
     private static float number(JsonObject json, String key, float fallback) {

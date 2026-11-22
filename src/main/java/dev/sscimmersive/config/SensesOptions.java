@@ -116,6 +116,7 @@ public final class SensesOptions {
             new Toggle("heat_pain", Category.HEAT, c -> c.heatPain, (c, v) -> c.heatPain = v, p -> p.heat() != null),
             new Toggle("heartbeat_sound", Category.HEAT, c -> c.heartbeatSound, (c, v) -> c.heartbeatSound = v, p -> p.heat() != null),
             new Toggle("keen_hearing", Category.HEARING, c -> c.keenHearing, (c, v) -> c.keenHearing = v, p -> p.keenHearing() != null),
+            new Toggle("echolocation", Category.HEARING, c -> c.echolocation, (c, v) -> c.echolocation = v, p -> p.echolocation() != null),
             new Toggle("instinct_growth", Category.GENERAL, c -> c.instinctGrowth, (c, v) -> c.instinctGrowth = v, null));
 
     private SensesOptions() {

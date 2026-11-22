@@ -3,7 +3,8 @@
 // SSC-immersive blurry vision, first half. Works out how blurry each pixel is, blurs sideways, and
 // stores the blur size in alpha so the second half (ssc_immersive_blur_v) blurs up and down by the
 // same amount. Blur sizes are Gaussian sigmas in pixels, worked out from the animal's sharpness by
-// the mod (render/BlurSettings).
+// the mod (render/BlurSettings). Echolocation clears what is near the player, even through blurry
+// eyes.
 
 uniform sampler2D DiffuseSampler;
 // The world's depth, copied before the hand is drawn.
@@ -29,12 +30,26 @@ uniform float BlurEdge;
 uniform float BlurFar;
 uniform float FarStart;
 uniform float FarEnd;
-// The world's near and far planes, to turn depth into blocks.
-uniform float DepthNear;
-uniform float DepthFar;
-// 1 when the depth copy worked; without it, short sight guesses distance from the screen height
-// and the hand is blurred with the rest.
+// From the world's projection, to turn depth into blocks: distance = DepthB / (ndc depth + DepthA).
+// Read from the game each frame, because mods change it (Pehkui moves the near plane for small
+// players such as SSC's bat).
+uniform float DepthA;
+uniform float DepthB;
+// 1 when the depth copy worked; without it, short sight guesses distance from the screen height,
+// the hand is blurred with the rest and echolocation clears nothing.
 uniform float DepthOk;
+// How far a screen position (-1 to 1) is off to the side and up, per block of distance, from the
+// world's projection.
+uniform float ProjScaleX;
+uniform float ProjScaleY;
+// Echolocation, the clear sound bubble: strength (0 = none), blocks within which everything is
+// clear, and blocks by which the eyes' blur is back.
+uniform float EchoStrength;
+uniform float EchoClear;
+uniform float EchoRange;
+// Echolocation: the blur of things beyond the bubble (the eyes alone; may be stronger than the
+// playable limit, since what is near stays clear).
+uniform float EchoFar;
 
 out vec4 fragColor;
 
@@ -42,8 +57,7 @@ const float MAX_BLUR = 60.0;
 const int MAX_TAPS = 32;
 
 float blocksAway(float depth) {
-    float z = depth * 2.0 - 1.0;
-    return 2.0 * DepthNear * DepthFar / (DepthFar + DepthNear - z * (DepthFar - DepthNear));
+    return DepthB / (depth * 2.0 - 1.0 + DepthA);
 }
 
 void main() {
@@ -64,6 +78,8 @@ void main() {
 
     float far = 0.0;
     bool hand = false;
+    float echoSharp = 0.0;
+    float echoAway = 0.0;
     if (DepthOk > 0.5) {
         float world = texture(WorldDepthSampler, texCoord).r;
         float now = texture(DepthSampler, texCoord).r;
@@ -71,14 +87,26 @@ void main() {
         // world, with its depth squeezed below 0.56 (as OptiFine does; shader packs test this
         // too): nothing in the world is that close (about a tenth of a block).
         hand = (now < 1.0 && abs(now - world) > 0.00001) || world < 0.56;
+        float z = blocksAway(world);
         if (BlurFar > 0.0) {
-            far = BlurFar * smoothstep(FarStart, FarEnd, blocksAway(world));
+            far = BlurFar * smoothstep(FarStart, FarEnd, z);
+        }
+        if (EchoStrength > 0.0 && !hand) {
+            // Real distance (not just depth straight ahead), so the bubble is round.
+            vec2 ndc = texCoord * 2.0 - 1.0;
+            float dist = length(vec3(ndc.x * ProjScaleX * z, ndc.y * ProjScaleY * z, z));
+            echoAway = smoothstep(EchoClear, EchoRange, dist);
+            echoSharp = EchoStrength * (1.0 - echoAway);
         }
     } else if (BlurFar > 0.0) {
         far = BlurFar * smoothstep(0.05, 0.5, texCoord.y);
     }
     // Blurs add up like this (two Gaussians in a row make one with these sigmas combined).
     float sigma = hand ? 0.0 : min(MAX_BLUR, sqrt(shaped * shaped + far * far));
+    // Beyond the sound bubble, the eyes alone; what the echoes reach is clear, even through
+    // blurry eyes.
+    sigma = hand ? 0.0 : max(sigma, min(MAX_BLUR, EchoFar * echoAway));
+    sigma *= 1.0 - echoSharp;
 
     vec3 colour;
     if (sigma < 0.3) {

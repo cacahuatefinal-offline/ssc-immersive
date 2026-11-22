@@ -22,16 +22,18 @@ import dev.sscimmersive.sense.SenseState;
  * @param far      short sight: blur of far things
  * @param farStart blocks within which short sight is sharp
  * @param farEnd   blocks beyond which short sight is fully blurred
+ * @param echoFar  echolocation: blur of things beyond the clear sound bubble (the bat's own eyes)
  */
-public record BlurSettings(float shape, float zoneSize, float zone, float edge, float far, float farStart, float farEnd) {
-    public static final BlurSettings NONE = new BlurSettings(0, 1, 0, 0, 0, 3, 12);
+public record BlurSettings(float shape, float zoneSize, float zone, float edge, float far, float farStart, float farEnd,
+                           float echoFar) {
+    public static final BlurSettings NONE = new BlurSettings(0, 1, 0, 0, 0, 3, 12, 0);
     /** Below this sigma (pixels) the shader leaves a pixel as it is. */
     private static final float VISIBLE = 0.3f;
     private static final float MAX_BLUR = 60;
     private static final float SIGMA_PER_CYCLE = 0.34f;
 
     public boolean active() {
-        return zone >= VISIBLE || edge >= VISIBLE || far >= VISIBLE;
+        return zone >= VISIBLE || edge >= VISIBLE || far >= VISIBLE || echoFar >= VISIBLE;
     }
 
     public static BlurSettings now(float tickDelta, int framebufferHeight, double fovDegrees) {
@@ -50,7 +52,8 @@ public record BlurSettings(float shape, float zoneSize, float zone, float edge, 
         if (sharpness != null && strength > 0) {
             zoneSize = sharpness.zoneSize();
             float playable = BlurMode.PLAYABLE_SHARPNESS;
-            switch (mode) {
+            BlurMode forThisAnimal = mode == BlurMode.TRUE_REALISTIC && !sharpness.trueRealistic() ? BlurMode.SHAPED : mode;
+            switch (forThisAnimal) {
                 case SHAPED -> {
                     shape = code(sharpness.shape());
                     edge = sigma(Math.max(sharpness.edges(), playable), pixelsPerDegree);
@@ -82,7 +85,15 @@ public record BlurSettings(float shape, float zoneSize, float zone, float edge, 
             farStart = shortSight.clearWithin();
             farEnd = Math.max(farStart + 0.5f, shortSight.blurryBeyond());
         }
-        return new BlurSettings(shape, zoneSize, zone, edge, far, farStart, farEnd);
+        // Echolocation keeps what is near clear, so beyond it the eyes can be blurrier than the
+        // playable limit (Shaped and Full screen), even in the sharp zone.
+        float echoFar = 0;
+        AnimalProfile.Echolocation echo = senses.echolocationProfile();
+        float echoStrength = senses.echolocation(tickDelta);
+        if (echo != null && echo.farSharpness() > 0 && echoStrength > 0) {
+            echoFar = sigma(echo.farSharpness(), pixelsPerDegree) * echoStrength;
+        }
+        return new BlurSettings(shape, zoneSize, zone, edge, far, farStart, farEnd, echoFar);
     }
 
     /** Blur (sigma, pixels) for a sharpness in cycles per degree, minus what the screen can't show anyway. */

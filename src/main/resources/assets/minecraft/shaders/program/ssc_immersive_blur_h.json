@@ -1,5 +1,5 @@
 {
-    "_about": "SSC-immersive's blurry vision, first half: works out how blurry each pixel should be (the animal's sharp zone, short sight by distance, never the player's own hand) and blurs sideways. Stores the blur size in alpha for the second half. In the minecraft namespace because 1.20.1 only loads post programs from there.",
+    "_about": "SSC-immersive's blurry vision, first half: works out how blurry each pixel should be (the animal's sharp zone, short sight by distance, echolocation clearing what is near, never the player's own hand) and blurs sideways. Stores the blur size in alpha for the second half. In the minecraft namespace because 1.20.1 only loads post programs from there.",
     "blend": {
         "func": "add",
         "srcrgb": "one",
@@ -24,8 +24,14 @@
         { "name": "BlurFar",       "type": "float",     "count": 1,  "values": [ 0.0 ] },
         { "name": "FarStart",      "type": "float",     "count": 1,  "values": [ 3.0 ] },
         { "name": "FarEnd",        "type": "float",     "count": 1,  "values": [ 12.0 ] },
-        { "name": "DepthNear",     "type": "float",     "count": 1,  "values": [ 0.05 ] },
-        { "name": "DepthFar",      "type": "float",     "count": 1,  "values": [ 512.0 ] },
-        { "name": "DepthOk",       "type": "float",     "count": 1,  "values": [ 0.0 ] }
+        { "name": "DepthA",        "type": "float",     "count": 1,  "values": [ -1.0 ] },
+        { "name": "DepthB",        "type": "float",     "count": 1,  "values": [ -0.1 ] },
+        { "name": "DepthOk",       "type": "float",     "count": 1,  "values": [ 0.0 ] },
+        { "name": "ProjScaleX",    "type": "float",     "count": 1,  "values": [ 1.2 ] },
+        { "name": "ProjScaleY",    "type": "float",     "count": 1,  "values": [ 0.7 ] },
+        { "name": "EchoStrength",  "type": "float",     "count": 1,  "values": [ 0.0 ] },
+        { "name": "EchoClear",     "type": "float",     "count": 1,  "values": [ 8.0 ] },
+        { "name": "EchoRange",     "type": "float",     "count": 1,  "values": [ 16.0 ] },
+        { "name": "EchoFar",       "type": "float",     "count": 1,  "values": [ 0.0 ] }
     ]
 }
