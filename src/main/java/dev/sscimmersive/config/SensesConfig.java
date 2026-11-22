@@ -24,6 +24,8 @@ public final class SensesConfig {
     public boolean fieldOfView = true;
     public boolean nightSight = true;
     public boolean daylightGlare = true;
+    /** Glare from torches, lava and other lights for eyes used to the dark. */
+    public boolean torchGlare = true;
     public boolean keenHearing = true;
     public boolean echolocation = true;
     public boolean dryingHaze = true;

@@ -56,6 +56,15 @@ public final class SenseState {
     private static final int DARK_ADAPT_TICKS = 30 * 20;
     /** Glare that stays in full sun once the eyes have adapted, as a share of the full dazzle. */
     private static final float LASTING_GLARE = 0.25f;
+    /**
+     * Torchlight, lava and other block light count for this share of sunlight at the same light
+     * level: dimmer than the sun, but enough to dazzle eyes used to the dark.
+     */
+    private static final float TORCH_LIGHT = 0.7f;
+    /** The dazzle from stepping out of darkness into torchlight, as a share of the sun's. */
+    private static final float TORCH_DAZZLE = 0.8f;
+    /** Halos around lights while the eyes are used to the dark, as a share of the animal's glare. */
+    private static final float NIGHT_HALO = 0.6f;
     /** The drying haze follows the air bubbles smoothly over half a second. */
     private static final int DRYNESS_TICKS = 10;
     /** Water eyes see this much farther underwater at full strength (on top of a clear view at once). */
@@ -77,9 +86,12 @@ public final class SenseState {
     private final Fader blur = new Fader();
     private final Fader shortSight = new Fader();
     private final Fader echo = new Fader();
+    private final Fader torchGlare = new Fader();
     /** Every effect's on/off fader (stage, instinct, switch), in the order stepAll takes targets. */
     private final Fader[] effects = {colour, field, dusk, fov, night, glare, hearing, drying, waterEyes, heatHaze, heatPain,
-            blur, shortSight, echo};
+            blur, shortSight, echo, torchGlare};
+    /** Block light at the player's eyes (torches, lava, glowstone...), 0-1, smoothed like the sunlight. */
+    private final Fader blockLight = new Fader();
     /** 1 on land, 0 with the eyes underwater: short sight is gone at once underwater and returns over a second on land. */
     private final Fader onLand = new Fader();
     /** 0 when moist, 1 when dried out: the air bubbles missing while out of water. */
@@ -88,7 +100,10 @@ public final class SenseState {
     private final Fader darkness = new Fader();
     /** Sunlight at the player's eyes, 0-1 (sky light by time of day and weather; no lightning flashes). */
     private final Fader sunlight = new Fader();
-    /** The sunlight the eyes are used to: catches up quickly when it gets brighter, slowly when darker. */
+    /**
+     * The light the eyes are used to: catches up quickly when it gets brighter, slowly when darker.
+     * Sunlight, and block light too while "Glare from torches and lava" is on.
+     */
     private final Fader adapted = new Fader();
     /** True until the first tick in a world, so joining a world in daylight doesn't dazzle. */
     private boolean fresh = true;
@@ -115,6 +130,7 @@ public final class SenseState {
             onLand.reset();
             darkness.reset();
             sunlight.reset();
+            blockLight.reset();
             adapted.reset();
             fresh = true;
             shown = null;
@@ -132,15 +148,20 @@ public final class SenseState {
         float darknessNow = darknessAt(client.world, eyes);
         darkness.step(darknessNow, darknessNow < darkness.value() ? 1f / BRIGHTEN_TICKS : 1f / DARKEN_TICKS);
         float sun = client.world.getDimension().hasSkyLight() ? skyLight(client.world, eyes, false) : 0;
+        float block = client.world.getLightLevel(LightType.BLOCK, eyes) / 15f;
         sunlight.keep();
+        blockLight.keep();
         adapted.keep();
         if (fresh) {
             sunlight.set(sun);
-            adapted.set(sun);
+            blockLight.set(block);
+            adapted.set(eyeLight(sun, block));
             fresh = false;
         }
         sunlight.step(sun, 1f / SUN_TICKS);
-        adapted.step(sunlight.value(), adapted.value() < sunlight.value() ? 1f / LIGHT_ADAPT_TICKS : 1f / DARK_ADAPT_TICKS);
+        blockLight.step(block, 1f / SUN_TICKS);
+        float light = eyeLight(sunlight.value(), blockLight.value());
+        adapted.step(light, adapted.value() < light ? 1f / LIGHT_ADAPT_TICKS : 1f / DARK_ADAPT_TICKS);
         // Out of water, missing air bubbles mean drying out (SSC's axolotl breathes water: its air
         // drains on land and refills in water). Underwater, missing air is drowning, not drying.
         float dry = player.isSubmergedInWater() || player.getMaxAir() <= 0 ? 0
@@ -205,8 +226,10 @@ public final class SenseState {
         float blurTarget = blurOn && shown.sharpness() != null ? strength : 0;
         float shortSightTarget = blurOn && shown.shortSight() != null ? strength : 0;
         float echoTarget = config.echolocation && shown.echolocation() != null ? strength : 0;
+        float torchGlareTarget = config.torchGlare && shown.daylightGlare() > 0 ? strength : 0;
         stepAll(colourTarget, fieldTarget, duskTarget, fovTarget, nightTarget, glareTarget, hearingTarget,
-                dryingTarget, waterEyesTarget, heatHazeTarget, heatPainTarget, blurTarget, shortSightTarget, echoTarget);
+                dryingTarget, waterEyesTarget, heatHazeTarget, heatPainTarget, blurTarget, shortSightTarget, echoTarget,
+                torchGlareTarget);
     }
 
     /** Moves every effect's fader toward its target, in the order of {@link #effects}. */
@@ -313,6 +336,57 @@ public final class SenseState {
         }
         float dazzle = Math.max(0, sunlight.get(tickDelta) - adapted.get(tickDelta));
         return MathHelper.clamp(glare.get(tickDelta) * shown.daylightGlare() * dazzle, 0, 1);
+    }
+
+    /**
+     * The light the eyes take in: sunlight, or block light (torches, lava...) when brighter and
+     * "Glare from torches and lava" is on.
+     */
+    private static float eyeLight(float sun, float block) {
+        return SensesConfig.get().torchGlare ? Math.max(sun, TORCH_LIGHT * block) : sun;
+    }
+
+    /**
+     * Dazzle from torchlight, lava and other block light, 0 to 1: how much brighter it is than what
+     * the eyes are used to, beyond what the sun alone explains (that part is the daylight dazzle).
+     * Strong when stepping from the dark into a lit room; gone once the eyes have adapted.
+     */
+    public float torchDazzle(float tickDelta) {
+        if (shown == null) {
+            return 0;
+        }
+        float sun = sunlight.get(tickDelta);
+        float used = adapted.get(tickDelta);
+        float light = eyeLight(sun, blockLight.get(tickDelta));
+        float all = Math.max(0, light - used);
+        float fromBlocks = Math.max(0, all - Math.max(0, sun - used));
+        // Eyes judge brightness by ratio: from darkness, a lit room is nearly as big a jump as the
+        // sun, so the dazzle is measured against how bright it now is.
+        float relative = fromBlocks / Math.max(light, 0.25f);
+        return MathHelper.clamp(torchGlare.get(tickDelta) * shown.daylightGlare() * TORCH_DAZZLE * relative, 0, 1);
+    }
+
+    /**
+     * Halos around lights while the eyes are used to the dark, 0 to 1: lava, glowstone and
+     * torch-lit openings glow and spill their colour onto darker surroundings. Fades as the eyes
+     * get used to the light.
+     */
+    public float nightGlare(float tickDelta) {
+        if (shown == null) {
+            return 0;
+        }
+        float darkAdapted = 1 - smooth(0.05f, 0.4f, adapted.get(tickDelta));
+        return MathHelper.clamp(torchGlare.get(tickDelta) * shown.daylightGlare() * NIGHT_HALO * darkAdapted, 0, 1);
+    }
+
+    /** For tests and debugging: the light the eyes are used to, 0-1. */
+    public float adaptedLight(float tickDelta) {
+        return adapted.get(tickDelta);
+    }
+
+    /** For tests and debugging: block light at the eyes, 0-1. */
+    public float blockLight(float tickDelta) {
+        return blockLight.get(tickDelta);
     }
 
     /** How hazy the view is from drying out right now, 0 (moist, or no drying for this animal) to 1. */

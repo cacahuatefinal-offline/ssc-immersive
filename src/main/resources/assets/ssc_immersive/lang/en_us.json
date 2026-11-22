@@ -23,6 +23,8 @@
   "ssc_immersive.config.dusk_colour.tooltip": "Animals with night eyes lose colour in dim light, even when they see well in the dark. A screen filter.",
   "ssc_immersive.config.daylight_glare": "Daylight glare",
   "ssc_immersive.config.daylight_glare.tooltip": "Night eyes find bright sun a little too bright, most of all for the first seconds after leaving the dark. A screen filter.",
+  "ssc_immersive.config.torch_glare": "Glare from torches and lava",
+  "ssc_immersive.config.torch_glare.tooltip": "Night eyes used to the dark are dazzled by any bright light: stepping into a torch-lit room washes out the view for a few seconds, and lava, glowstone and lit doorways glow in the dark. A screen filter.",
   "ssc_immersive.config.field_of_view": "Field of view",
   "ssc_immersive.config.field_of_view.tooltip": "Your form changes how wide you see. Turn off if FOV changes make you feel unwell.",
   "ssc_immersive.config.night_sight": "Night sight",

@@ -26,6 +26,9 @@ uniform float FieldEnd;
 uniform float Glare;
 // Dazzle just after leaving the dark, 0 to 1: overexposes the whole view.
 uniform float Dazzle;
+// Lights in the dark, 0 to 1, while the eyes are used to the dark: lights glow and spill their
+// colour onto darker surroundings.
+uniform float NightGlare;
 // Drying out on land, 0 to 1: a pale veil (stronger toward the edges) and duller colours.
 uniform float Haze;
 // Heat, 0 to 1: a warm, bleached haze rising from the bottom of the view.
@@ -42,28 +45,60 @@ float brightPart(vec3 colour) {
     return smoothstep(0.55, 0.95, dot(colour, LUMA));
 }
 
+// How much a nearby pixel looks like a light in the dark: bright, and clearly brighter than here.
+float lightPart(vec3 near, float here) {
+    float luma = dot(near, LUMA);
+    return smoothstep(0.35, 0.75, luma) * smoothstep(0.08, 0.3, luma - here);
+}
+
 vec3 glare(vec3 colour) {
-    // The halo: how bright the surroundings are, sampled on two rings around this pixel. The rings
-    // scale with the screen height (14 and 32 pixels at 720p), so the halo looks the same at any size.
+    // The halo: how bright the surroundings are, sampled on two rings around this pixel (a third,
+    // wider one for lights in the dark). The rings scale with the screen height (14, 32 and 60
+    // pixels at 720p), so the halo looks the same at any size.
     vec2 unit = oneTexel * (InSize.y / 720.0);
+    float here = dot(colour, LUMA);
     float halo = 0.0;
+    float around = 0.0;
+    vec3 lightSum = vec3(0.0);
+    float lightWeight = 0.0;
     for (int i = 0; i < 8; i++) {
         float angle = float(i) * 0.7853982;
         vec2 direction = vec2(cos(angle), sin(angle));
-        halo += brightPart(texture(DiffuseSampler, texCoord + direction * unit * 14.0).rgb);
-        halo += brightPart(texture(DiffuseSampler, texCoord + direction * unit * 32.0).rgb);
+        vec3 a = texture(DiffuseSampler, texCoord + direction * unit * 14.0).rgb;
+        vec3 b = texture(DiffuseSampler, texCoord + direction * unit * 32.0).rgb;
+        halo += brightPart(a) + brightPart(b);
+        if (NightGlare > 0.0) {
+            vec3 c = texture(DiffuseSampler, texCoord + direction * unit * 60.0).rgb;
+            around += dot(a, LUMA) + dot(b, LUMA);
+            float wa = lightPart(a, here);
+            float wb = 0.7 * lightPart(b, here);
+            float wc = 0.4 * lightPart(c, here);
+            lightSum += a * wa + b * wb + c * wc;
+            lightWeight += wa + wb + wc;
+        }
     }
     halo /= 16.0;
     float lift = min(0.95, Glare * (0.6 * brightPart(colour) + 0.48 * halo));
     colour = colour + (1.0 - colour) * lift;
     // Dazzle: everything too bright for a moment, mid-tones and shadows too (most for bright scenes).
     float exposure = Dazzle * (0.35 + 0.35 * halo);
-    return colour + (1.0 - colour) * exposure;
+    colour = colour + (1.0 - colour) * exposure;
+    if (NightGlare > 0.0) {
+        around /= 16.0;
+        // Eyes used to the dark: a light (clearly brighter than what is around it) glows...
+        float self = smoothstep(0.35, 0.75, here) * smoothstep(0.08, 0.3, here - around);
+        colour = colour + (1.0 - colour) * min(0.9, NightGlare * 1.0 * self);
+        // ...and spills its colour onto the darker surroundings, more for big lights like lava.
+        float spill = min(1.0, lightWeight / 4.0);
+        vec3 lightColour = lightSum / max(lightWeight, 0.0001);
+        colour = mix(colour, max(colour, lightColour), min(0.85, NightGlare * 1.3 * spill));
+    }
+    return colour;
 }
 
 void main() {
     vec3 inColor = texture(DiffuseSampler, texCoord).rgb;
-    if (Glare > 0.0 || Dazzle > 0.0) {
+    if (Glare > 0.0 || Dazzle > 0.0 || NightGlare > 0.0) {
         inColor = glare(inColor);
     }
     vec3 outColor = vec3(dot(inColor, RedMatrix), dot(inColor, GreenMatrix), dot(inColor, BlueMatrix));

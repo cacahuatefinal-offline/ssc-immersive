@@ -107,6 +107,7 @@ public final class SensesOptions {
             new Toggle("colour_field", Category.COLOUR, c -> c.colourField, (c, v) -> c.colourField = v, p -> p.colourField() != null),
             new Toggle("dusk_colour", Category.COLOUR, c -> c.duskColour, (c, v) -> c.duskColour = v, p -> p.duskColourLoss() > 0),
             new Toggle("daylight_glare", Category.LIGHT, c -> c.daylightGlare, (c, v) -> c.daylightGlare = v, p -> p.daylightGlare() > 0),
+            new Toggle("torch_glare", Category.LIGHT, c -> c.torchGlare, (c, v) -> c.torchGlare = v, p -> p.daylightGlare() > 0),
             new Toggle("night_sight", Category.LIGHT, c -> c.nightSight, (c, v) -> c.nightSight = v, p -> p.nightSight() > 0),
             new BlurChoice("blurry_vision", Category.BLUR),
             new Toggle("field_of_view", Category.BLUR, c -> c.fieldOfView, (c, v) -> c.fieldOfView = v, p -> p.fieldOfView() != null),

@@ -39,7 +39,7 @@ public final class ColourVisionRenderer {
     private static final Identifier PLAIN = SscImmersiveClient.id("shaders/post/animal_vision.json");
     private static final Identifier BLUR = SscImmersiveClient.id("shaders/post/animal_vision_blur.json");
     private static final String[] VISION_UNIFORMS = {"RedMatrix", "GreenMatrix", "BlueMatrix", "Saturation",
-            "LowerSaturation", "FieldStart", "FieldEnd", "Glare", "Dazzle", "Haze", "Heat", "Pain", "Beat"};
+            "LowerSaturation", "FieldStart", "FieldEnd", "Glare", "Dazzle", "NightGlare", "Haze", "Heat", "Pain", "Beat"};
     private static final String[] BLUR_UNIFORMS = {"BlurShape", "BlurZoneSize", "BlurZone", "BlurEdge", "BlurFar",
             "FarStart", "FarEnd", "DepthA", "DepthB", "DepthOk", "ProjScaleX", "ProjScaleY", "EchoStrength", "EchoClear", "EchoFar",
             "EchoRange"};
@@ -114,13 +114,17 @@ public final class ColourVisionRenderer {
         float strength = senses.colourStrength(tickDelta);
         float fieldStrength = senses.colourFieldStrength(tickDelta);
         float dusk = senses.duskColourLoss(tickDelta);
-        float glare = senses.daylightGlare(tickDelta);
+        // Torch and lava dazzle washes out like the daylight dazzle, and adds to it.
+        float torchDazzle = senses.torchDazzle(tickDelta);
+        float glare = Math.min(1, senses.daylightGlare(tickDelta) + torchDazzle);
+        float dazzle = Math.min(1, senses.daylightDazzle(tickDelta) + torchDazzle);
+        float nightGlare = senses.nightGlare(tickDelta);
         float haze = senses.dryingHaze(tickDelta);
         float heat = senses.heatHaze(tickDelta);
         float pain = senses.heatPain(tickDelta);
         BlurSettings blur = blur(client, tickDelta);
         boolean filter = strength > 0.001f || fieldStrength > 0.001f || dusk > 0.001f || glare > 0.001f || haze > 0.001f
-                || heat > 0.001f || pain > 0.001f;
+                || heat > 0.001f || pain > 0.001f || dazzle > 0.001f || nightGlare > 0.001f;
         boolean depthEffects = needsDepth(blur, tickDelta);
         if (!filter && !depthEffects) {
             depthCaptured = false;
@@ -159,7 +163,8 @@ public final class ColourVisionRenderer {
         chain.set("Saturation", top);
         chain.set("LowerSaturation", bottom);
         chain.set("Glare", glare);
-        chain.set("Dazzle", senses.daylightDazzle(tickDelta));
+        chain.set("Dazzle", dazzle);
+        chain.set("NightGlare", nightGlare);
         chain.set("Haze", haze);
         chain.set("Heat", heat);
         chain.set("Pain", pain);
