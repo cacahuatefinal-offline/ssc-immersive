@@ -126,6 +126,26 @@ dependencies {
     localRuntime "io.github.douira:glsl-transformer:2.0.1"
     localRuntime "org.antlr:antlr4-runtime:4.13.1"
 
+    // Dev-only: the mods SSC recommends (its fabric.mod.json "recommends"), so play-tests match
+    // a normal SSC install. Versions are Modrinth version IDs (version numbers repeat across
+    // Minecraft versions): First-person Model 2.7.2 (2.7.3 also needs Not Enough Animations),
+    // Trinkets 3.7.2, Rich Translatable Text 1.0.2, all for 1.20.1 Fabric.
+    modLocalRuntime("maven.modrinth:first-person-model:${project.firstperson_version}") { transitive = false }
+    modLocalRuntime("maven.modrinth:trinkets:${project.trinkets_version}") { transitive = false }
+    modLocalRuntime("maven.modrinth:rich-translatable-text:${project.rich_text_version}") { transitive = false }
+    // First-person Model packs its two libraries (TRansition, TRender) inside its jar, which the
+    // dev game can't load from there: unpack them into build/ and load them directly.
+    def firstPersonJar = configurations.detachedConfiguration(
+            dependencies.create("maven.modrinth:first-person-model:${project.firstperson_version}")).singleFile
+    def firstPersonLibs = file("${buildDir}/dev-nested/firstperson")
+    copy {
+        from(zipTree(firstPersonJar)) { include "META-INF/jars/*.jar" }
+        into firstPersonLibs
+        eachFile { path = name }
+        includeEmptyDirs = false
+    }
+    modLocalRuntime fileTree(firstPersonLibs) { include "*.jar" }
+
     // Dev-only: the sister project's built jar (forest wolf, sheep, bunny), when it exists, so its
     // forms can be tested here. Never shipped.
     def sisterJar = file("${rootDir}/../TestTF/build/libs/ssc-custom-transformations-0.1.0.jar")
