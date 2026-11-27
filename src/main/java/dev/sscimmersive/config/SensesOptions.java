@@ -11,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
@@ -72,32 +73,37 @@ public final class SensesOptions {
         }
     }
 
-    /** The "Blurry vision" choice: off, shaped, full screen or true realistic. */
-    private record BlurChoice(String key, Category category) implements Option {
+    /**
+     * A setting with several choices (Blurry vision, Field of view). Each choice has its own name
+     * and tooltip in the language file: {@code <key>.<choice>} and {@code <key>.<choice>.tooltip}.
+     */
+    private record Choice<E extends Enum<E>>(String key, Category category, E[] values, Function<SensesConfig, E> get,
+                                             BiConsumer<SensesConfig, E> set, Function<E, String> choiceKey,
+                                             Predicate<AnimalProfile> animals) implements Option {
         @Override
         public ClickableWidget button(int x, int y, int width) {
             String base = BASE + key;
-            return CyclingButtonWidget.<BlurMode>builder(m -> Text.translatable(base + "." + m.key()))
-                    .values(BlurMode.values())
-                    .initially(SensesConfig.get().blurryVision)
-                    .tooltip(m -> Tooltip.of(Text.translatable(base + "." + m.key() + ".tooltip")))
-                    .build(x, y, width, 20, Text.translatable(base), (button, m) -> SensesConfig.get().blurryVision = m);
+            return CyclingButtonWidget.<E>builder(m -> Text.translatable(base + "." + choiceKey.apply(m)))
+                    .values(values)
+                    .initially(get.apply(SensesConfig.get()))
+                    .tooltip(m -> Tooltip.of(Text.translatable(base + "." + choiceKey.apply(m) + ".tooltip")))
+                    .build(x, y, width, 20, Text.translatable(base), (button, m) -> set.accept(SensesConfig.get(), m));
         }
 
         @Override
         public Text state() {
             return Text.translatable(BASE + key).append(": ")
-                    .append(Text.translatable(BASE + key + "." + SensesConfig.get().blurryVision.key()));
+                    .append(Text.translatable(BASE + key + "." + choiceKey.apply(get.apply(SensesConfig.get()))));
         }
 
         @Override
         public String searchText() {
             StringBuilder text = new StringBuilder(words(Text.translatable(BASE + key), category.title()));
-            for (BlurMode mode : BlurMode.values()) {
-                text.append(' ').append(words(Text.translatable(BASE + key + "." + mode.key()),
-                        Text.translatable(BASE + key + "." + mode.key() + ".tooltip")));
+            for (E value : values) {
+                text.append(' ').append(words(Text.translatable(BASE + key + "." + choiceKey.apply(value)),
+                        Text.translatable(BASE + key + "." + choiceKey.apply(value) + ".tooltip")));
             }
-            text.append(' ').append(ProfileManager.INSTANCE.animalWords(p -> p.sharpness() != null || p.shortSight() != null));
+            text.append(' ').append(ProfileManager.INSTANCE.animalWords(animals));
             return text.toString();
         }
     }
@@ -109,8 +115,10 @@ public final class SensesOptions {
             new Toggle("daylight_glare", Category.LIGHT, c -> c.daylightGlare, (c, v) -> c.daylightGlare = v, p -> p.daylightGlare() > 0),
             new Toggle("torch_glare", Category.LIGHT, c -> c.torchGlare, (c, v) -> c.torchGlare = v, p -> p.daylightGlare() > 0),
             new Toggle("night_sight", Category.LIGHT, c -> c.nightSight, (c, v) -> c.nightSight = v, p -> p.nightSight() > 0),
-            new BlurChoice("blurry_vision", Category.BLUR),
-            new Toggle("field_of_view", Category.BLUR, c -> c.fieldOfView, (c, v) -> c.fieldOfView = v, p -> p.fieldOfView() != null),
+            new Choice<>("blurry_vision", Category.BLUR, BlurMode.values(), c -> c.blurryVision, (c, m) -> c.blurryVision = m,
+                    BlurMode::key, p -> p.sharpness() != null || p.shortSight() != null),
+            new Choice<>("field_of_view", Category.BLUR, FovMode.values(), c -> c.fieldOfViewMode, (c, m) -> c.fieldOfViewMode = m,
+                    FovMode::key, p -> p.fieldOfView() != null),
             new Toggle("drying_haze", Category.WATER, c -> c.dryingHaze, (c, v) -> c.dryingHaze = v, p -> p.dryingHaze() > 0),
             new Toggle("water_eyes", Category.WATER, c -> c.waterEyes, (c, v) -> c.waterEyes = v, p -> p.waterEyes() > 0),
             new Toggle("heat_haze", Category.HEAT, c -> c.heatHaze, (c, v) -> c.heatHaze = v, p -> p.heat() != null),

@@ -1,6 +1,7 @@
 package dev.sscimmersive.sense;
 
 import dev.sscimmersive.config.BlurMode;
+import dev.sscimmersive.config.FovMode;
 import dev.sscimmersive.config.SensesConfig;
 import dev.sscimmersive.profile.AnimalProfile;
 import dev.sscimmersive.profile.ProfileManager;
@@ -225,7 +226,7 @@ public final class SenseState {
         float colourTarget = config.colourVision && shown.colourMatrix() != null ? strength : 0;
         float fieldTarget = config.colourField && shown.colourField() != null ? strength : 0;
         float duskTarget = config.duskColour && shown.duskColourLoss() > 0 ? strength : 0;
-        float fovTarget = config.fieldOfView && shown.fieldOfView() != null ? strength : 0;
+        float fovTarget = config.fieldOfViewMode != FovMode.OFF && shown.fieldOfView() != null ? strength : 0;
         // Forms that already have night vision (an Apoli power, or the potion) get none from us.
         boolean ownNightVision = SscBridge.hasOwnNightVision(player) || player.hasStatusEffect(StatusEffects.NIGHT_VISION);
         float nightTarget = config.nightSight && !ownNightVision ? shown.nightSight() * strength : 0;
@@ -546,8 +547,12 @@ public final class SenseState {
         if (blend <= 0 || shown == null || shown.fieldOfView() == null) {
             return playerFov;
         }
-        double animal = MathHelper.clamp(shown.fieldOfView(), 30.0, 110.0);
-        return MathHelper.lerp(blend, playerFov, animal);
+        // Added to the player's own FOV by default; exactly the animal's only if chosen. While
+        // fading out after switching off, it fades from the added value.
+        double animal = shown.fieldOfView();
+        double target = SensesConfig.get().fieldOfViewMode == FovMode.EXACT ? animal
+                : playerFov + (animal - FovMode.NORMAL_FOV);
+        return MathHelper.lerp(blend, playerFov, MathHelper.clamp(target, 30.0, 110.0));
     }
 
     /** Night sight strength, 0 to 1, as the night vision potion's strength. */

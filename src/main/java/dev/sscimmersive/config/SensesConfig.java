@@ -21,7 +21,13 @@ public final class SensesConfig {
     public boolean colourVision = true;
     public boolean colourField = true;
     public boolean duskColour = true;
-    public boolean fieldOfView = true;
+    /** How the animal's field of view applies: added to the player's own (default), exact, or off. */
+    public FovMode fieldOfViewMode = FovMode.ADDED;
+    /**
+     * Settings files from before 2026-11-27 had an on/off switch for the field of view here. Read
+     * once (off stays off), then dropped: null fields aren't saved.
+     */
+    public Boolean fieldOfView = null;
     public boolean nightSight = true;
     public boolean daylightGlare = true;
     /** Glare from torches, lava and other lights for eyes used to the dark. */
@@ -53,6 +59,13 @@ public final class SensesConfig {
                     if (loaded.blurryVision == null) {
                         loaded.blurryVision = BlurMode.SHAPED;   // missing or misspelled in the file
                     }
+                    if (loaded.fieldOfViewMode == null) {
+                        loaded.fieldOfViewMode = FovMode.ADDED;
+                    }
+                    if (Boolean.FALSE.equals(loaded.fieldOfView)) {
+                        loaded.fieldOfViewMode = FovMode.OFF;    // the old switch was off
+                    }
+                    loaded.fieldOfView = null;
                     instance = loaded;
                 }
             } catch (Exception e) {
