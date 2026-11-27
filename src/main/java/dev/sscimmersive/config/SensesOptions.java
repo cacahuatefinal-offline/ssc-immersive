@@ -127,6 +127,8 @@ public final class SensesOptions {
             new Toggle("keen_hearing", Category.HEARING, c -> c.keenHearing, (c, v) -> c.keenHearing = v, p -> p.keenHearing() != null),
             new Toggle("echolocation", Category.HEARING, c -> c.echolocation, (c, v) -> c.echolocation = v, p -> p.echolocation() != null),
             new Toggle("prey_and_predators", Category.INSTINCT, c -> c.preyAndPredators, (c, v) -> c.preyAndPredators = v, p -> p.attention() != null),
+            new Toggle("true_realistic", Category.GENERAL, c -> c.trueRealistic, (c, v) -> c.trueRealistic = v,
+                    p -> p.harshDaylight() != null || p.sharpness() != null),
             new Toggle("instinct_growth", Category.GENERAL, c -> c.instinctGrowth, (c, v) -> c.instinctGrowth = v, null));
 
     private SensesOptions() {

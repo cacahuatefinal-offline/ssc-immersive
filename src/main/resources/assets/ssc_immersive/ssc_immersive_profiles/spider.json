@@ -14,6 +14,7 @@
   "daylight_glare": 0.5,
   "keen_hearing": { "_about": "Spiders feel footsteps as vibrations (and jumping spiders hear low sounds through leg hairs): only footsteps are boosted.", "strength": 0.8, "footsteps_only": true },
   "sharpness": { "_about": "Jumping spiders: two big front eyes see sharply (up to 12.5 cycles per degree) but only straight ahead; the side eyes see poorly (about 1). Full screen uses the web spider: poor everywhere. See docs/ANIMAL_VISION.md.", "shape": "spot", "zone_size": 0.5, "sharp_zone": 12.5, "edges": 1.0, "whole_view": 1.0 },
+  "attention": { "_about": "Spiders sense movement: jumping spiders' side eyes are motion detectors that make the spider turn its sharp main eyes, and spiders feel vibrations through their legs. Anything that moves nearby stands out, whatever it is; it fades over a second after it stops.", "moving": true, "hunter": true },
   "field_of_view": 90,
   "night_sight": 0.5
 }

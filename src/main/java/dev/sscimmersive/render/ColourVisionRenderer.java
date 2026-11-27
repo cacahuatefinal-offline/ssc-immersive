@@ -201,7 +201,7 @@ public final class ColourVisionRenderer {
             chain.set("InvViewProj", invViewProj);
             for (int i = 0; i < AttentionTargets.MAX; i++) {
                 float[] box = i < targets.size() ? targets.get(i) : null;
-                chain.set("Box" + i, box == null ? 0 : box[0], box == null ? 0 : box[1], box == null ? 0 : box[2], box == null ? 0 : 1);
+                chain.set("Box" + i, box == null ? 0 : box[0], box == null ? 0 : box[1], box == null ? 0 : box[2], box == null ? 0 : box[5]);
                 chain.set("Size" + i, box == null ? 0 : box[3], box == null ? 0 : box[4], box == null ? 0 : box[5], 0);
             }
             lastAttention = attention;

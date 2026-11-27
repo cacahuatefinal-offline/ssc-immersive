@@ -59,7 +59,9 @@
   "ssc_immersive.config.echolocation": "Echolocation",
   "ssc_immersive.config.echolocation.tooltip": "Bats see with sound: what is near you (about 8 blocks) stays clear even through blurry eyes, fading back by 16 blocks. Only shows when Blurry vision is on.",
   "ssc_immersive.config.prey_and_predators": "Prey and predators stand out",
-  "ssc_immersive.config.prey_and_predators.tooltip": "As your instinct rises, the animals your form hunts or fears keep their true colours and stay sharp while the rest of the world looks the way your animal sees it. Hunters notice prey more when hungry. Only what you can see, within 24 blocks.",
+  "ssc_immersive.config.prey_and_predators.tooltip": "As your instinct rises, the animals your form hunts or fears keep their true colours and stay sharp while the rest of the world looks the way your animal sees it, and so do other players in those forms. Hunters notice prey more when hungry; the spider notices anything that moves. Only what you can see, within 24 blocks.",
+  "ssc_immersive.config.true_realistic": "True Realistic",
+  "ssc_immersive.config.true_realistic.tooltip": "Every sense at the strength the research says, even where it is hard to play: Blurry vision at real sharpness (unless it is Off), and harsh daylight for night eyes (the bat sees blurrier and more washed out the brighter it is, and takes longer to get used to light). Off by default.",
   "ssc_immersive.config.instinct_growth": "Senses grow with instinct",
   "ssc_immersive.config.instinct_growth.tooltip": "As your instinct bar fills, your senses slowly become those of your next stage. Off: they change only when you transform."
 }

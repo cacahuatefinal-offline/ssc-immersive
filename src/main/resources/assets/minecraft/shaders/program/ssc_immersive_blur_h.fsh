@@ -51,7 +51,7 @@ uniform float EchoRange;
 // playable limit, since what is near stays clear).
 uniform float EchoFar;
 
-// Prey and predators: areas around them relative to the camera (centre, w = 1 when used; size:
+// Prey and predators: areas around them relative to the camera (centre, w = how much it stands out; size:
 // radius, half height), the inverse of the world's projection and view, and how strongly they stand out.
 uniform mat4 InvViewProj;
 uniform float AttentionStrength;
@@ -73,12 +73,13 @@ uniform vec4 Size6;
 uniform vec4 Size7;
 
 float inBox(vec3 pos, vec4 box, vec4 size) {
-    if (box.w < 0.5) {
+    if (box.w <= 0.0) {
         return 0.0;
     }
-    // An upright cylinder: covers heads and tails whichever way the creature faces.
+    // An upright cylinder: covers heads and tails whichever way the creature faces. w is how much
+    // it stands out (a creature that stopped moving fades).
     vec3 d = pos - box.xyz;
-    return length(d.xz) <= size.x && abs(d.y) <= size.y ? 1.0 : 0.0;
+    return length(d.xz) <= size.x && abs(d.y) <= size.y ? box.w : 0.0;
 }
 
 // How much this pixel stands out: its surface (from the world's depth) lies inside a box, so only

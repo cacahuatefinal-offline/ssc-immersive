@@ -173,7 +173,9 @@ public final class SenseState {
         sunlight.step(sun, 1f / SUN_TICKS);
         blockLight.step(block, 1f / SUN_TICKS);
         float light = eyeLight(sunlight.value(), blockLight.value());
-        adapted.step(light, adapted.value() < light ? 1f / LIGHT_ADAPT_TICKS : 1f / DARK_ADAPT_TICKS);
+        AnimalProfile.HarshDaylight harsh = harshDaylight();
+        float lightAdapt = harsh != null ? 1f / (harsh.adaptSeconds() * 20) : 1f / LIGHT_ADAPT_TICKS;
+        adapted.step(light, adapted.value() < light ? lightAdapt : 1f / DARK_ADAPT_TICKS);
         // Out of water, missing air bubbles mean drying out (SSC's axolotl breathes water: its air
         // drains on land and refills in water). Underwater, missing air is drowning, not drying.
         float dry = player.isSubmergedInWater() || player.getMaxAir() <= 0 ? 0
@@ -335,7 +337,8 @@ public final class SenseState {
             return 0;
         }
         float sun = sunlight.get(tickDelta);
-        float lasting = LASTING_GLARE * smooth(0.6f, 1.0f, sun);
+        AnimalProfile.HarshDaylight harsh = harshDaylight();
+        float lasting = (LASTING_GLARE + (harsh == null ? 0 : harsh.washout())) * smooth(0.6f, 1.0f, sun);
         float dazzle = Math.max(0, sun - adapted.get(tickDelta));
         return MathHelper.clamp(glare.get(tickDelta) * shown.daylightGlare() * (lasting + dazzle), 0, 1);
     }
@@ -430,6 +433,20 @@ public final class SenseState {
     /** For tests and debugging: instinct or hunger, whichever is higher, 0-1. */
     public float focus(float tickDelta) {
         return focus.get(tickDelta);
+    }
+
+    /**
+     * The shown animal's harsh daylight, only while the True Realistic switch and daylight glare
+     * are on (null otherwise).
+     */
+    public AnimalProfile.@Nullable HarshDaylight harshDaylight() {
+        SensesConfig config = SensesConfig.get();
+        return shown == null || !config.trueRealistic || !config.daylightGlare ? null : shown.harshDaylight();
+    }
+
+    /** Sunlight at the eyes, 0-1, smoothed. */
+    public float sunlight(float tickDelta) {
+        return sunlight.get(tickDelta);
     }
 
     /** For tests and debugging: the light the eyes are used to, 0-1. */

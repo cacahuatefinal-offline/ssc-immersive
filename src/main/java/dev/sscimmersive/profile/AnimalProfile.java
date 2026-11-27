@@ -22,6 +22,8 @@ import org.jetbrains.annotations.Nullable;
  *                       underwater), or null for none
  * @param echolocation   seeing by echoes (bats), or null for none
  * @param attention      the creatures the animal notices (prey or predators), or null for none
+ * @param harshDaylight  how much worse bright light is for it with the True Realistic switch on,
+ *                       or null for nothing extra
  * @param fieldOfView    the animal's field of view in degrees, or null to keep the player's own
  * @param nightSight     night vision strength, 0 (none) to 1 (like the potion)
  */
@@ -30,7 +32,20 @@ public record AnimalProfile(String name, float @Nullable [] colourMatrix, float 
                             @Nullable KeenHearing keenHearing, float dryingHaze, float waterEyes,
                             @Nullable Heat heat, @Nullable Sharpness sharpness, @Nullable ShortSight shortSight,
                             @Nullable Echolocation echolocation, @Nullable Attention attention,
-                            @Nullable Float fieldOfView, float nightSight) {
+                            @Nullable HarshDaylight harshDaylight, @Nullable Float fieldOfView, float nightSight) {
+
+    /**
+     * Bright light at its real harshness for eyes built for the dark (the bat), only with the True
+     * Realistic switch on: sight gets blurrier the brighter it is, daylight stays more washed out,
+     * and the eyes take longer to get used to it.
+     *
+     * @param sharpness    sharpness (cycles per degree) in full sunlight, as an extra blur over the
+     *                     whole view (what echolocation keeps clear stays clear)
+     * @param washout      extra lasting glare in full sun, 0 to 1
+     * @param adaptSeconds seconds the eyes take to get used to brighter light (normally 5)
+     */
+    public record HarshDaylight(float sharpness, float washout, float adaptSeconds) {
+    }
 
     /**
      * Creatures that catch the animal's eye (its prey, or its predators): they keep their real
@@ -39,10 +54,14 @@ public record AnimalProfile(String name, float @Nullable [] colourMatrix, float 
      *
      * @param entities entity type ids it notices
      * @param tags     entity type tags it notices (written "#namespace:path" in the file)
+     * @param profiles other players it notices, by the animal profile of their SSC form (written
+     *                 "@namespace:profile" in the file, e.g. "@ssc_immersive:canine")
+     * @param moving   it notices anything that moves, whatever it is (the spider)
      * @param hunter   hunger sharpens its attention too (hunters, not prey animals)
      */
     public record Attention(java.util.Set<net.minecraft.util.Identifier> entities,
-                            java.util.Set<net.minecraft.util.Identifier> tags, boolean hunter) {
+                            java.util.Set<net.minecraft.util.Identifier> tags, java.util.Set<String> profiles,
+                            boolean moving, boolean hunter) {
     }
 
     /**

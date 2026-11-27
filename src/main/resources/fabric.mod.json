@@ -3,8 +3,15 @@
   "id": "ssc_immersive",
   "version": "${version}",
   "name": "SSC-immersive",
-  "description": "Animal senses for Shape Shifter Curse forms: colour vision, field of view, night sight and more.",
+  "description": "Animal senses for Shape Shifter Curse forms: the colours, sharpness, glare and field of view of your animal's eyes, keen hearing, echolocation, heat and drying out, and prey and predators that catch your eye. Every sense grows with your stage and instinct, and each can be switched off.",
   "authors": ["cacahuatefinal-offline"],
+  "contact": {
+    "homepage": "https://github.com/cacahuatefinal-offline/ssc-immersive",
+    "sources": "https://github.com/cacahuatefinal-offline/ssc-immersive",
+    "issues": "https://github.com/cacahuatefinal-offline/ssc-immersive/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/ssc_immersive/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": ["dev.sscimmersive.SscImmersiveClient"],

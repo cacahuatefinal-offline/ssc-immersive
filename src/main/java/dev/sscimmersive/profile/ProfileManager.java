@@ -156,23 +156,33 @@ public final class ProfileManager implements SimpleSynchronousResourceReloadList
             JsonObject a = json.getAsJsonObject("attention");
             java.util.Set<Identifier> entities = new java.util.HashSet<>();
             java.util.Set<Identifier> tags = new java.util.HashSet<>();
+            java.util.Set<String> profiles = new java.util.HashSet<>();
             for (JsonElement e : array(a, "notices")) {
                 String id = e.getAsString();
                 if (id.startsWith("#")) {
                     tags.add(new Identifier(id.substring(1)));
+                } else if (id.startsWith("@")) {
+                    profiles.add(new Identifier(id.substring(1)).toString());
                 } else {
                     entities.add(new Identifier(id));
                 }
             }
-            if (!entities.isEmpty() || !tags.isEmpty()) {
+            boolean moving = a.has("moving") && a.get("moving").getAsBoolean();
+            if (!entities.isEmpty() || !tags.isEmpty() || !profiles.isEmpty() || moving) {
                 attention = new AnimalProfile.Attention(java.util.Set.copyOf(entities), java.util.Set.copyOf(tags),
-                        a.has("hunter") && a.get("hunter").getAsBoolean());
+                        java.util.Set.copyOf(profiles), moving, a.has("hunter") && a.get("hunter").getAsBoolean());
             }
+        }
+        AnimalProfile.HarshDaylight harsh = null;
+        if (json.has("harsh_daylight")) {
+            JsonObject h = json.getAsJsonObject("harsh_daylight");
+            harsh = new AnimalProfile.HarshDaylight(Math.max(0.05f, number(h, "sharpness", 0.5f)),
+                    Math.max(0, number(h, "washout", 0)), Math.max(1, number(h, "adapt_seconds", 5)));
         }
         Float fov = json.has("field_of_view") ? json.get("field_of_view").getAsFloat() : null;
         float night = number(json, "night_sight", 0);
         return new AnimalProfile(name, matrix, saturation, field, dusk, glare, hearing, drying, waterEyes, heat,
-                sharpness, shortSight, echo, attention, fov, night);
+                sharpness, shortSight, echo, attention, harsh, fov, night);
     }
 
     private static float number(JsonObject json, String key, float fallback) {

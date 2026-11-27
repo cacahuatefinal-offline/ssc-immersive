@@ -44,6 +44,12 @@ public final class SensesConfig {
     public BlurMode blurryVision = BlurMode.SHAPED;
     /** A soft heartbeat sound with each throb of heat pain. Off by default: try it first. */
     public boolean heartbeatSound = false;
+    /**
+     * True Realistic: every effect at the strength the research says, even where most players
+     * wouldn't enjoy it (off by default). Blurry vision uses its True Realistic choice (unless it is
+     * Off), and night animals get their harsh daylight (the bat).
+     */
+    public boolean trueRealistic = false;
     /** Senses grow with the instinct bar between stages (off: they change only when the stage changes). */
     public boolean instinctGrowth = true;
 

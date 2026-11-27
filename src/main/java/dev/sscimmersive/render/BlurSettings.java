@@ -42,6 +42,9 @@ public record BlurSettings(float shape, float zoneSize, float zone, float edge, 
         if (mode == null || mode == BlurMode.OFF || framebufferHeight <= 0 || fovDegrees <= 0) {
             return NONE;
         }
+        if (SensesConfig.get().trueRealistic) {
+            mode = BlurMode.TRUE_REALISTIC;           // the master switch, unless Blurry vision is Off
+        }
         float pixelsPerDegree = (float) (framebufferHeight / fovDegrees);
         float shape = 0;
         float zoneSize = 1;
@@ -92,6 +95,16 @@ public record BlurSettings(float shape, float zoneSize, float zone, float edge, 
         float echoStrength = senses.echolocation(tickDelta);
         if (echo != null && echo.farSharpness() > 0 && echoStrength > 0) {
             echoFar = sigma(echo.farSharpness(), pixelsPerDegree) * echoStrength;
+        }
+        // True Realistic: eyes built for the dark (the bat) blur more the brighter the light; what
+        // echolocation keeps clear stays clear.
+        AnimalProfile.HarshDaylight harsh = senses.harshDaylight();
+        float sun = senses.sunlight(tickDelta);
+        if (harsh != null && sun > 0 && strength > 0) {
+            float extra = sigma(harsh.sharpness(), pixelsPerDegree) * sun * strength;
+            zone = (float) Math.hypot(zone, extra);
+            edge = (float) Math.hypot(edge, extra);
+            echoFar = (float) Math.hypot(echoFar, extra);
         }
         return new BlurSettings(shape, zoneSize, zone, edge, far, farStart, farEnd, echoFar);
     }

@@ -15,7 +15,7 @@
   "daylight_glare": 0.4,
   "keen_hearing": { "strength": 0.8 },
   "sharpness": { "_about": "Cats see sharpest in a strong central spot, about 6 cycles per degree; about 2.5 times less outside it: a slight softness at the edges. See docs/ANIMAL_VISION.md.", "shape": "spot", "zone_size": 1.05, "sharp_zone": 6, "edges": 2.4, "whole_view": 6 },
-  "attention": { "_about": "Cats hunt small prey and fish.", "notices": ["minecraft:chicken", "minecraft:rabbit", "minecraft:parrot", "minecraft:cod", "minecraft:salmon", "minecraft:tropical_fish"], "hunter": true },
+  "attention": { "_about": "Cats hunt small prey and fish.", "notices": ["minecraft:chicken", "minecraft:rabbit", "minecraft:parrot", "minecraft:cod", "minecraft:salmon", "minecraft:tropical_fish", "@ssc_immersive:rabbit"], "hunter": true },
   "field_of_view": 85,
   "night_sight": 0.7
 }

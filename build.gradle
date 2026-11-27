@@ -161,6 +161,13 @@ processResources {
     }
 }
 
+// The MIT licence travels inside the jar, as it asks.
+jar {
+    from("LICENSE") {
+        rename { "${it}_${project.archives_base_name}" }
+    }
+}
+
 tasks.withType(JavaCompile).configureEach {
     it.options.encoding = "UTF-8"
     it.options.release = 17
