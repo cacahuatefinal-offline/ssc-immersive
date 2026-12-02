@@ -74,10 +74,13 @@ public class SensesConfigScreen extends Screen {
                         .tooltip(Tooltip.of(summary(group)))
                         .dimensions(x, y, COLUMN, 20).build());
             }
+            // The general switches side by side, so everything fits above Reset and Done even in
+            // the smallest window (240 GUI pixels high at 1280x720 with GUI scale 3).
             int y = top + ((groups.size() + 1) / 2) * ROW + 8;
-            for (SensesOptions.Option option : SensesOptions.Category.GENERAL.options()) {
-                addDrawableChild(option.button(left(), y, COLUMN * 2 + 10));
-                y += ROW;
+            List<SensesOptions.Option> general = SensesOptions.Category.GENERAL.options();
+            for (int i = 0; i < general.size(); i++) {
+                int x = i % 2 == 0 ? left() : right();
+                addDrawableChild(general.get(i).button(x, y + (i / 2) * ROW, COLUMN));
             }
         } else {
             // Below the note that these switches are for every animal (drawn in render).
