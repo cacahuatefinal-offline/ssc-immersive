@@ -4,7 +4,7 @@
     "ssc_tf:sheep"
   ],
   "colour_vision": {
-    "_about": "Red-green colour-blind (deuteranope) simulation, Machado et al. 2009: two cones, near 430-455 and 552-558 nm. See docs/ANIMAL_VISION.md.",
+    "_about": "Red-green colour-blind (deuteranope) simulation, Machado et al. 2009: two cones, near 430-455 and 552-558 nm.",
     "red":   [0.367322, 0.860646, -0.227968],
     "green": [0.280085, 0.672501,  0.047413],
     "blue":  [-0.011820, 0.042940, 0.968881],
@@ -12,7 +12,7 @@
   },
   "dusk_colour_loss": 0.4,
   "daylight_glare": 0.2,
-  "sharpness": { "_about": "Sheep: a horizontal band with a sharp spot in it, 11.7-14 cycles per degree in behaviour tests (sharper than a screen shows). See docs/ANIMAL_VISION.md.", "shape": "band_and_spot", "sharp_zone": 13, "edges": 5, "whole_view": 13 },
+  "sharpness": { "_about": "Sheep: a horizontal band with a sharp spot in it, 11.7-14 cycles per degree in behaviour tests (sharper than a screen shows).", "shape": "band_and_spot", "sharp_zone": 13, "edges": 5, "whole_view": 13 },
   "attention": { "_about": "Sheep watch for wolves.", "notices": ["minecraft:wolf", "@ssc_immersive:canine"], "hunter": false },
   "field_of_view": 95
 }

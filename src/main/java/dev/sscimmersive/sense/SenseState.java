@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
 public final class SenseState {
     public static final SenseState INSTANCE = new SenseState();
 
-    /** Share of the full effect per stage (DESIGN.md): stage 0, 1, 2, final. */
+    /** Share of the full effect per stage: stage 0, 1, 2, final. */
     private static final float[] STAGE_STRENGTH = {0.15f, 0.40f, 0.70f, 1.0f};
     /** SSC's transformation screen effect fades out over 5 seconds (StaticParams.TRANSFORM_FX_DURATION_OUT). */
     private static final int HOLD_TICKS = 5 * 20;

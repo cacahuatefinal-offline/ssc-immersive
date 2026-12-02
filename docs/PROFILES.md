@@ -45,7 +45,7 @@ so `"_about"` is a good place for notes and sources.
 Ready-made matrices (Machado et al. 2009): red-green colour-blind (most mammals)
 `[0.367322, 0.860646, -0.227968]`, `[0.280085, 0.672501, 0.047413]`, `[-0.011820, 0.042940, 0.968881]`;
 red-blind (rabbit, spider) `[0.152286, 1.052583, -0.204868]`, `[0.114503, 0.786281, 0.099216]`,
-`[-0.003882, -0.048116, 1.051998]`. See `ANIMAL_VISION.md` for the research.
+`[-0.003882, -0.048116, 1.051998]`.
 
 ### Sight: light
 | Field | What it does | Default |

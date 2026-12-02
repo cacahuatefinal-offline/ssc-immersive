@@ -4,7 +4,7 @@
     "shape-shifter-curse:snow_fox_form"
   ],
   "colour_vision": {
-    "_about": "Red-green colour-blind (deuteranope) simulation, Machado et al. 2009: two cones, near 430-438 and 555 nm (arctic fox). See docs/ANIMAL_VISION.md.",
+    "_about": "Red-green colour-blind (deuteranope) simulation, Machado et al. 2009: two cones, near 430-438 and 555 nm (arctic fox).",
     "red":   [0.367322, 0.860646, -0.227968],
     "green": [0.280085, 0.672501,  0.047413],
     "blue":  [-0.011820, 0.042940, 0.968881],
@@ -24,7 +24,7 @@
     "warm_haze": 0.35,
     "hot_haze": 1.0
   },
-  "sharpness": { "_about": "Foxes: about 6-9 cycles per degree (arctic fox about 9, estimated from the retina), probably in a band like the wolf. Only a faint softness at the edges. See docs/ANIMAL_VISION.md.", "shape": "band", "zone_size": 1.2, "sharp_zone": 9, "edges": 3.5, "whole_view": 9 },
+  "sharpness": { "_about": "Foxes: about 6-9 cycles per degree (arctic fox about 9, estimated from the retina), probably in a band like the wolf. Only a faint softness at the edges.", "shape": "band", "zone_size": 1.2, "sharp_zone": 9, "edges": 3.5, "whole_view": 9 },
   "attention": { "_about": "Arctic foxes hunt small prey: lemmings, hares, birds.", "notices": ["minecraft:rabbit", "minecraft:chicken", "@ssc_immersive:rabbit"], "hunter": true },
   "field_of_view": 80,
   "night_sight": 0.5

@@ -16,13 +16,16 @@ base {
 def udsTmp = file("${rootDir}/.gradle/udstmp")
 udsTmp.mkdirs()
 
-// Dev-only screenshot run (src/screenshots): a second mod that only loads in the "screenshots"
-// run (gradlew runScreenshots). It builds a test scene, switches forms and saves screenshots.
-// It is never part of the mod jar.
-sourceSets {
-    screenshots {
-        compileClasspath += main.compileClasspath + main.output
-        runtimeClasspath += main.runtimeClasspath + main.output
+// Optional dev-only screenshot run (src/screenshots, not in the public repository): a second mod
+// that only loads in the "screenshots" run (gradlew runScreenshots). It is never part of the mod
+// jar, and everything about it is skipped when the folder is missing.
+def hasScreenshots = file("src/screenshots").exists()
+if (hasScreenshots) {
+    sourceSets {
+        screenshots {
+            compileClasspath += main.compileClasspath + main.output
+            runtimeClasspath += main.runtimeClasspath + main.output
+        }
     }
 }
 
@@ -33,7 +36,9 @@ loom {
     }
     mods {
         ssc_immersive { sourceSet sourceSets.main }
-        ssc_immersive_screenshots { sourceSet sourceSets.screenshots }
+        if (hasScreenshots) {
+            ssc_immersive_screenshots { sourceSet sourceSets.screenshots }
+        }
     }
     runs {
         client {
@@ -44,13 +49,15 @@ loom {
         server {
             runDir "run/server"
         }
-        screenshots {
-            client()
-            configName = "Screenshots"
-            source sourceSets.screenshots
-            programArgs "--username", "Shots", "--width", "1280", "--height", "720"
-            vmArg "-Dsscimmersive.screenshots=true"
-            runDir "run/screenshots"
+        if (hasScreenshots) {
+            screenshots {
+                client()
+                configName = "Screenshots"
+                source sourceSets.screenshots
+                programArgs "--username", "Shots", "--width", "1280", "--height", "720"
+                vmArg "-Dsscimmersive.screenshots=true"
+                runDir "run/screenshots"
+            }
         }
     }
 }

@@ -4,7 +4,7 @@
     "shape-shifter-curse:axolotl_form"
   ],
   "colour_vision": {
-    "_about": "The red-green simulation with more weight on red, by the ratio the cone model gives (tools/animal-vision).",
+    "_about": "The red-green simulation with more weight on red, by the ratio the cone model gives.",
     "red":   [0.710, 0.518, -0.228],
     "green": [0.544, 0.408,  0.047],
     "blue":  [-0.011820, 0.042940, 0.968881],
@@ -12,7 +12,7 @@
   },
   "dusk_colour_loss": 0.3,
   "daylight_glare": 0.9,
-  "short_sight": { "_about": "Eyes made for water are short-sighted in air: on land far things blur and close things stay sharp. Underwater there is no blur. See docs/ANIMAL_VISION.md.", "sharpness": 1.0, "clear_within": 3, "blurry_beyond": 12 },
+  "short_sight": { "_about": "Eyes made for water are short-sighted in air: on land far things blur and close things stay sharp. Underwater there is no blur.", "sharpness": 1.0, "clear_within": 3, "blurry_beyond": 12 },
   "attention": { "_about": "Axolotls hunt fish and squid (as Minecraft's axolotls do).", "notices": ["minecraft:cod", "minecraft:salmon", "minecraft:tropical_fish", "minecraft:pufferfish", "minecraft:squid", "minecraft:glow_squid"], "hunter": true },
   "drying_haze": 1.0,
   "water_eyes": 1.0
