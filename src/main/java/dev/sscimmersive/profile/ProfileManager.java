@@ -60,8 +60,8 @@ public final class ProfileManager implements SimpleSynchronousResourceReloadList
 
     /**
      * For the settings search: the names of the animals a sense applies to, lower case, from the
-     * profile names and the SSC form groups and forms they cover (for example "rabbit", "ssc tf
-     * bunny", "snow fox 3 sub marbled polecat").
+     * profile names and the SSC form groups and forms they cover (for example "deer", "sika
+     * deer form", "snow fox 3 sub marbled polecat").
      */
     public String animalWords(java.util.function.Predicate<AnimalProfile> applies) {
         StringBuilder words = new StringBuilder();

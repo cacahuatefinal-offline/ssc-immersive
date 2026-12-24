@@ -2,8 +2,7 @@
   "_about": "Canine senses: wolves, foxes, dogs. Two colour channels (reds and greens look alike), a slightly wider view, good night sight. Values are for the final stage; earlier stages get a share of them.",
   "groups": [
     "shape-shifter-curse:anubis_wolf_form",
-    "shape-shifter-curse:familiar_fox_form",
-    "ssc_tf:forest_wolf"
+    "shape-shifter-curse:familiar_fox_form"
   ],
   "colour_vision": {
     "_about": "Red-green colour-blind (deuteranope) simulation, Machado et al. 2009: two cones, near 430-455 and 552-558 nm.",
@@ -16,7 +15,7 @@
   "daylight_glare": 0.6,
   "keen_hearing": { "strength": 0.6 },
   "sharpness": { "_about": "Wolves see sharpest in a fairly even horizontal band, about 12 cycles per degree (sharper than a screen shows); about 3 times less outside it, which shows only as a faint softness.", "shape": "band", "zone_size": 1.2, "sharp_zone": 12, "edges": 4, "whole_view": 12 },
-  "attention": { "_about": "Prey that catch a wolf or fox's eye at high instinct or when hungry.", "notices": ["minecraft:sheep", "minecraft:rabbit", "minecraft:chicken", "minecraft:pig", "@ssc_immersive:rabbit", "@ssc_immersive:sheep", "@ssc_immersive:deer"], "hunter": true },
+  "attention": { "_about": "Prey that catch a wolf or fox's eye at high instinct or when hungry.", "notices": ["minecraft:sheep", "minecraft:rabbit", "minecraft:chicken", "minecraft:pig", "@ssc_immersive:deer"], "hunter": true },
   "field_of_view": 80,
   "night_sight": 0.5
 }

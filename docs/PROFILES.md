@@ -44,7 +44,7 @@ so `"_about"` is a good place for notes and sources.
 
 Ready-made matrices (Machado et al. 2009): red-green colour-blind (most mammals)
 `[0.367322, 0.860646, -0.227968]`, `[0.280085, 0.672501, 0.047413]`, `[-0.011820, 0.042940, 0.968881]`;
-red-blind (rabbit, spider) `[0.152286, 1.052583, -0.204868]`, `[0.114503, 0.786281, 0.099216]`,
+red-blind (spider) `[0.152286, 1.052583, -0.204868]`, `[0.114503, 0.786281, 0.099216]`,
 `[-0.003882, -0.048116, 1.051998]`.
 
 ### Sight: light
@@ -89,7 +89,7 @@ and stay sharp while the rest of the world looks the way the animal sees it.
 
 ```json
 "attention": {
-  "notices": ["minecraft:sheep", "#minecraft:skeletons", "@ssc_immersive:rabbit"],
+  "notices": ["minecraft:sheep", "#minecraft:skeletons", "@ssc_immersive:deer"],
   "moving": false,
   "hunter": true
 }
@@ -100,7 +100,7 @@ and stay sharp while the rest of the world looks the way the animal sees it.
 - `hunter`: hunger sharpens its attention too.
 
 Built-in profile ids you can point at: `ssc_immersive:canine`, `arctic_fox`, `feline`, `weasel`,
-`rabbit`, `sheep`, `deer`, `bat`, `avali`, `axolotl`, `spider`, `allay`.
+`deer`, `bat`, `avali`, `axolotl`, `spider`, `allay`.
 
 ## A complete example
 A fennec fox for an addon, at `assets/my_addon/ssc_immersive_profiles/fennec.json`:
@@ -119,7 +119,7 @@ A fennec fox for an addon, at `assets/my_addon/ssc_immersive_profiles/fennec.jso
   "night_sight": 0.6,
   "keen_hearing": { "strength": 1.0 },
   "sharpness": { "shape": "band", "zone_size": 1.2, "sharp_zone": 9, "edges": 3.5 },
-  "attention": { "notices": ["minecraft:rabbit", "minecraft:chicken", "@ssc_immersive:rabbit"], "hunter": true },
+  "attention": { "notices": ["minecraft:rabbit", "minecraft:chicken"], "hunter": true },
   "field_of_view": 80
 }
 ```

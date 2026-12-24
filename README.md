@@ -8,11 +8,11 @@ the way your animal does. Every sense is based on research into the real animal,
 stage and instinct, and has its own switch.
 
 ## Senses
-- **Colour vision**: most mammals see fewer colours than people (wolves, cats, sheep, rabbits), and
+- **Colour vision**: most mammals see fewer colours than people (wolves, cats, deer), and
   colour fades in the dark for night eyes.
 - **Field of view**: prey animals see wider. Added to your own FOV by default, never forced.
 - **Blurry vision**: animals see less detail, sharpest where their real eyes are (a band along the
-  horizon for rabbits, a spot in the middle for cats). Shaped, Full screen or True Realistic.
+  horizon for deer, a spot in the middle for cats). Shaped, Full screen or True Realistic.
 - **Night sight**, **daylight glare** and **glare from torches and lava** for night eyes.
 - **Keen hearing**: creatures sound closer and carry farther for sharp-eared animals; spiders feel
   footsteps.

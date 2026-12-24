@@ -6,7 +6,7 @@ import java.util.Locale;
 public enum FovMode {
     /**
      * The player's own FOV plus the animal's difference from Minecraft's default (a wolf at 80 adds
-     * 10, a rabbit at 100 adds 30). The default: the player's own preference stays the base.
+     * 10, a deer at 95 adds 25). The default: the player's own preference stays the base.
      */
     ADDED,
     /** Exactly the animal's FOV, whatever the player's own setting. */
