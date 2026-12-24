@@ -21,6 +21,8 @@ public final class SensesConfig {
     public boolean colourVision = true;
     public boolean colourField = true;
     public boolean duskColour = true;
+    /** With True Feral: colour as a person sees it while sniffing, so its scent colours stay clear. */
+    public boolean scentColours = true;
     /** How the animal's field of view applies: added to the player's own (default), exact, or off. */
     public FovMode fieldOfViewMode = FovMode.ADDED;
     /**

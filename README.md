@@ -37,6 +37,10 @@ Reset to defaults. Every effect can be switched off on its own.
 ## Compatibility
 Works with Sodium and Iris shader packs. Tested with Complementary Reimagined.
 
+Works alongside other Shape Shifter Curse addons:
+- **SSC True Feral Addon**: its scent trails keep their own colours while you sniff (can be switched off).
+- **Primalstinct**: the primal ocelot has a cat's senses, and its prey stands out more as its instinct rises.
+
 ## For addon and resource-pack authors
 Forms get their senses from **animal profiles**, small JSON files any mod or resource pack can add.
 See [docs/PROFILES.md](docs/PROFILES.md).

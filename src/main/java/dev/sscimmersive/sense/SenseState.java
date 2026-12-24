@@ -1,5 +1,6 @@
 package dev.sscimmersive.sense;
 
+import dev.sscimmersive.compat.OtherMods;
 import dev.sscimmersive.config.BlurMode;
 import dev.sscimmersive.config.FovMode;
 import dev.sscimmersive.config.SensesConfig;
@@ -70,6 +71,8 @@ public final class SenseState {
     private static final int FOCUS_TICKS = 2 * 20;
     /** Attention at final stages, which have no instinct bar, as if instinct were this full. */
     private static final float SETTLED_FOCUS = 0.6f;
+    /** True Feral's scent trails appear and fade over half a second; colour makes room for them as fast. */
+    private static final int SNIFF_TICKS = 10;
     /** Hunger starts sharpening a hunter's attention below 7 drumsticks (14 of 20) and is full at 3 (6). */
     private static final int HUNGRY_BELOW = 14;
     private static final int STARVING_AT = 6;
@@ -101,6 +104,8 @@ public final class SenseState {
             blur, shortSight, echo, torchGlare, attention};
     /** How focused the animal is: instinct, or hunger for hunters, whichever is higher (0-1), smoothed. */
     private final Fader focus = new Fader();
+    /** 1 while following scents with True Feral: its scents are told apart by colour, so the animal's colour vision steps back. */
+    private final Fader sniffing = new Fader();
     /** Block light at the player's eyes (torches, lava, glowstone...), 0-1, smoothed like the sunlight. */
     private final Fader blockLight = new Fader();
     /** 1 on land, 0 with the eyes underwater: short sight is gone at once underwater and returns over a second on land. */
@@ -143,6 +148,7 @@ public final class SenseState {
             sunlight.reset();
             blockLight.reset();
             focus.reset();
+            sniffing.reset();
             adapted.reset();
             fresh = true;
             shown = null;
@@ -184,6 +190,8 @@ public final class SenseState {
         dryness.step(MathHelper.clamp(dry, 0, 1), 1f / DRYNESS_TICKS);
         focus.keep();
         focus.step(focusNow(player, shown), 1f / FOCUS_TICKS);
+        sniffing.keep();
+        sniffing.step(SensesConfig.get().scentColours && OtherMods.sniffing() ? 1 : 0, 1f / SNIFF_TICKS);
         onLand.keep();
         onLand.step(player.isSubmergedInWater() ? 0 : 1, 1f / SHORT_SIGHT_RETURN_TICKS, 1);
         HeatSense.INSTANCE.tick(client.world, player, shown == null ? null : shown.heat());
@@ -406,8 +414,11 @@ public final class SenseState {
             return 0;
         }
         // Final stages have no instinct bar (SSC keeps it at 0): a settled animal, always somewhat
-        // aware of its prey or predators, more when hungry.
-        float instinct = SscBridge.localHasNoInstinct(player) ? SETTLED_FOCUS
+        // aware of its prey or predators, more when hungry. Primalstinct gives such forms an instinct
+        // of their own: from settled to fully focused as it fills.
+        float primal = OtherMods.primalInstinct(player);
+        float instinct = primal >= 0 ? MathHelper.lerp(primal, SETTLED_FOCUS, 1)
+                : SscBridge.localHasNoInstinct(player) ? SETTLED_FOCUS
                 : MathHelper.clamp(SscBridge.localInstinct(), 0, 1);
         float hunger = 0;
         if (profile.attention().hunter()) {
@@ -524,12 +535,12 @@ public final class SenseState {
 
     /** How far the colour filter (matrix and saturation) is applied, 0 to 1. */
     public float colourStrength(float tickDelta) {
-        return colour.get(tickDelta);
+        return colour.get(tickDelta) * (1 - sniffing.get(tickDelta));
     }
 
     /** How far the colour field (less colour in the lower part of the view) is applied, 0 to 1. */
     public float colourFieldStrength(float tickDelta) {
-        return field.get(tickDelta);
+        return field.get(tickDelta) * (1 - sniffing.get(tickDelta));
     }
 
     /** How much colour is lost to darkness right now, 0 (none) to 1 (grey). */
@@ -537,7 +548,8 @@ public final class SenseState {
         if (shown == null) {
             return 0;
         }
-        return MathHelper.clamp(dusk.get(tickDelta) * shown.duskColourLoss() * darkness.get(tickDelta), 0, 1);
+        return MathHelper.clamp(dusk.get(tickDelta) * shown.duskColourLoss() * darkness.get(tickDelta), 0, 1)
+                * (1 - sniffing.get(tickDelta));
     }
 
     /** For tests and debugging: 0 (bright) to 1 (dark) at the player's eyes, as the eyes have adapted to it. */

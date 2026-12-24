@@ -1,5 +1,6 @@
 package dev.sscimmersive.config;
 
+import dev.sscimmersive.compat.OtherMods;
 import dev.sscimmersive.profile.AnimalProfile;
 import dev.sscimmersive.profile.ProfileManager;
 import net.minecraft.client.gui.tooltip.Tooltip;
@@ -8,6 +9,7 @@ import net.minecraft.client.gui.widget.CyclingButtonWidget;
 import net.minecraft.text.Text;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BiConsumer;
@@ -108,7 +110,10 @@ public final class SensesOptions {
         }
     }
 
-    public static final List<Option> ALL = List.of(
+    public static final List<Option> ALL = all();
+
+    private static List<Option> all() {
+        List<Option> options = new ArrayList<>(List.of(
             new Toggle("colour_vision", Category.COLOUR, c -> c.colourVision, (c, v) -> c.colourVision = v, p -> p.colourMatrix() != null),
             new Toggle("colour_field", Category.COLOUR, c -> c.colourField, (c, v) -> c.colourField = v, p -> p.colourField() != null),
             new Toggle("dusk_colour", Category.COLOUR, c -> c.duskColour, (c, v) -> c.duskColour = v, p -> p.duskColourLoss() > 0),
@@ -129,7 +134,13 @@ public final class SensesOptions {
             new Toggle("prey_and_predators", Category.INSTINCT, c -> c.preyAndPredators, (c, v) -> c.preyAndPredators = v, p -> p.attention() != null),
             new Toggle("true_realistic", Category.GENERAL, c -> c.trueRealistic, (c, v) -> c.trueRealistic = v,
                     p -> p.harshDaylight() != null || p.sharpness() != null),
-            new Toggle("instinct_growth", Category.GENERAL, c -> c.instinctGrowth, (c, v) -> c.instinctGrowth = v, null));
+            new Toggle("instinct_growth", Category.GENERAL, c -> c.instinctGrowth, (c, v) -> c.instinctGrowth = v, null)));
+        if (OtherMods.hasTrueFeral()) {
+            // Only does something with True Feral, so only shown with it (after the other colour settings).
+            options.add(3, new Toggle("scent_colours", Category.COLOUR, c -> c.scentColours, (c, v) -> c.scentColours = v, null));
+        }
+        return List.copyOf(options);
+    }
 
     private SensesOptions() {
     }

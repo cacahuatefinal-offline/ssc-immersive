@@ -153,6 +153,11 @@ dependencies {
     }
     modLocalRuntime fileTree(firstPersonLibs) { include "*.jar" }
 
+    // Dev-only, only with -Ptrue_feral (it changes how feral forms play): SSC True Feral Addon.
+    if (project.hasProperty("true_feral")) {
+        modLocalRuntime("maven.modrinth:ssc-true-feral-addon:${project.true_feral_version}") { transitive = false }
+    }
+
     // Dev-only: the sister project's built jar (forest wolf, sheep, bunny), when it exists, so its
     // forms can be tested here. Never shipped.
     def sisterJar = file("${rootDir}/../TestTF/build/libs/ssc-custom-transformations-0.1.0.jar")
