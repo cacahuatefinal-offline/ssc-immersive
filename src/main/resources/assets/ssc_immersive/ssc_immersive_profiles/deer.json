@@ -1,0 +1,19 @@
+{
+  "_about": "Deer senses: SSC's sika deer (SSC 1.10.3 and newer). Two colour channels, a very wide view (prey animal), sharpest along the horizon, good hearing. No night sight here: SSC's deer has its own from stage 1, at night under the open sky, and is meant to fear dark caves. Sika deer themselves are barely measured, so the values come from white-tailed and red deer.",
+  "groups": [
+    "shape-shifter-curse:sika_deer_form"
+  ],
+  "colour_vision": {
+    "_about": "Cones near 455 and 537 nm (white-tailed deer): the second one sits between the rabbit's (523) and the dog's (555), so reds are dark, but less than for the rabbit. A mix of the red-blind (62%) and red-green (38%) simulations, Machado et al. 2009, by the red sensitivity our cone model gives.",
+    "red":   [0.233999, 0.979646, -0.213646],
+    "green": [0.177424, 0.743044,  0.079531],
+    "blue":  [-0.006899, -0.013515, 1.020414],
+    "saturation": 1.0
+  },
+  "dusk_colour_loss": 0.6,
+  "daylight_glare": 0.3,
+  "keen_hearing": { "strength": 0.7 },
+  "sharpness": { "_about": "Deer see sharpest in a horizontal band (the visual streak), about 4-6 cycles per degree (white-tailed and red deer); about 2.5 times less above and below it: a slight softness.", "shape": "band", "sharp_zone": 5, "edges": 2, "whole_view": 5 },
+  "attention": { "_about": "Deer watch for predators: SSC's own list (wolves, polar bears) and wolf-form players.", "notices": ["minecraft:wolf", "minecraft:polar_bear", "#shape-shifter-curse:deer_predators", "@ssc_immersive:canine"], "hunter": false },
+  "field_of_view": 95
+}

@@ -100,7 +100,7 @@ and stay sharp while the rest of the world looks the way the animal sees it.
 - `hunter`: hunger sharpens its attention too.
 
 Built-in profile ids you can point at: `ssc_immersive:canine`, `arctic_fox`, `feline`, `weasel`,
-`rabbit`, `sheep`, `bat`, `avali`, `axolotl`, `spider`, `allay`.
+`rabbit`, `sheep`, `deer`, `bat`, `avali`, `axolotl`, `spider`, `allay`.
 
 ## A complete example
 A fennec fox for an addon, at `assets/my_addon/ssc_immersive_profiles/fennec.json`:
