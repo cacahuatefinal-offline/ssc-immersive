@@ -1,0 +1,11 @@
+{
+  "_about": "Snow fox: small prey only, and less frightening than a wolf.",
+  "groups": [
+    "shape-shifter-curse:snow_fox_form"
+  ],
+  "prey": [
+    "minecraft:rabbit",
+    "minecraft:chicken"
+  ],
+  "notice_distance": 9
+}

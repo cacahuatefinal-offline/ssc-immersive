@@ -23,12 +23,20 @@ stage and instinct, and has its own switch.
   keep their real colours and stay sharp. The spider notices anything that moves.
 - **True Realistic**: one switch for the full-strength version, for those who want it.
 
+## The world reacts
+- **Prey fears you**: in a hunter's form (wolf, foxes, cats, polecat), the animals you hunt stop and
+  stare when they notice you, then bolt, and others of their kind nearby bolt with them. Sprinting
+  gives you away from farther off; sneaking (best of all in tall grass), standing still and staying out of
+  sight let you get close. Your own
+  animals (tamed, named, on a lead or carrying a rider) never fear you.
+
 ## Requirements
 - Minecraft 1.20.1, Fabric Loader, Fabric API
 - Shape Shifter Curse 1.10.0 or newer
 - [Mod Menu](https://modrinth.com/mod/modmenu) to open the settings (recommended)
 
-It is **client-only**: install it on your own game; servers don't need it.
+The senses only need the mod on your own game, so you can join servers without it. **Prey fears you**
+happens in the world: it works in singleplayer, and on servers that have the mod too.
 
 ## Settings
 Mod Menu → SSC-immersive. Settings are grouped by sense, with a search (try an animal's name) and
@@ -41,8 +49,11 @@ Works alongside other Shape Shifter Curse addons:
 - **SSC True Feral Addon**: its scent trails keep their own colours while you sniff (can be switched off).
 - **Primalstinct**: the primal ocelot has a cat's senses, and its prey stands out more as its instinct rises.
 
+With the mod **Flee On Sight**, sheep, cows and pigs are left to that mod.
+
 ## For addon and resource-pack authors
 Forms get their senses from **animal profiles**, small JSON files any mod or resource pack can add.
+Which animals fear which forms is set in small data pack files.
 See [docs/PROFILES.md](docs/PROFILES.md).
 
 ## Licence

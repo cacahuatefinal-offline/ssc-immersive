@@ -45,7 +45,7 @@ loom {
             programArgs "--username", "Dev"
             runDir "run/client"
         }
-        // Client-only mod; the server run exists for later multiplayer tests (needs the EULA first).
+        // The local test server (multiplayer tests; needs the EULA first).
         server {
             runDir "run/server"
         }

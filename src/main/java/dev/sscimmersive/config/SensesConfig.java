@@ -38,6 +38,8 @@ public final class SensesConfig {
     public boolean echolocation = true;
     /** Prey and predators keep their colour and stay sharp at high instinct (and hunger). */
     public boolean preyAndPredators = true;
+    /** Prey animals fear and flee from the player in a hunter's form (done by the server, which is told about this switch). */
+    public boolean preyFear = true;
     public boolean dryingHaze = true;
     public boolean waterEyes = true;
     public boolean heatHaze = true;

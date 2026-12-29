@@ -1,0 +1,14 @@
+{
+  "_about": "Wolf and fox. notice_distance: blocks from which prey facing a walking final-stage hunter notices them; less for earlier stages, standing still or sneaking, from behind or out of sight, more when sprinting.",
+  "groups": [
+    "shape-shifter-curse:anubis_wolf_form",
+    "shape-shifter-curse:familiar_fox_form"
+  ],
+  "prey": [
+    "minecraft:sheep",
+    "minecraft:rabbit",
+    "minecraft:chicken",
+    "minecraft:pig"
+  ],
+  "notice_distance": 12
+}

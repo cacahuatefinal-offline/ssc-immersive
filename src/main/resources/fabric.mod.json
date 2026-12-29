@@ -12,8 +12,9 @@
   },
   "license": "MIT",
   "icon": "assets/ssc_immersive/icon.png",
-  "environment": "client",
+  "environment": "*",
   "entrypoints": {
+    "main": ["dev.sscimmersive.SscImmersive"],
     "client": ["dev.sscimmersive.SscImmersiveClient"],
     "modmenu": ["dev.sscimmersive.config.ModMenuIntegration"]
   },

@@ -129,3 +129,25 @@ The game log says how many form groups and single forms got profiles
 (`Loaded animal profiles for N form groups and M single forms`). A file that can't be read is
 named in the log with the reason, and the other profiles still load. Press F3+T to reload
 resources after editing.
+
+## Hunters: which animals fear a form
+Prey that runs from players is decided by the server, so it has its own small files, in a mod or a
+**data pack**:
+```
+data/<your namespace>/ssc_immersive_hunters/<name>.json
+```
+```json
+{
+  "groups": ["my_addon:fennec"],
+  "forms": [],
+  "prey": ["minecraft:rabbit", "minecraft:chicken", "#my_addon:small_prey"],
+  "notice_distance": 9
+}
+```
+- `groups` and `forms` work as in the profiles above: a single form wins over its group.
+- `prey`: entity ids, or entity type tags with `#`. Animals that Minecraft moves with "brains"
+  (goats, frogs, camels, axolotls, sniffers) and fish don't react yet.
+- `notice_distance`: how far away, in blocks, prey facing a walking final-stage hunter notices it
+  (default 10). Earlier stages, standing still, sneaking, tall grass, coming from behind and being
+  out of sight shorten it; sprinting makes it longer.
+- A file with the same namespace and name as a built-in one replaces it.

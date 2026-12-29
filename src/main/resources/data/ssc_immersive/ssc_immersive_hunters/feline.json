@@ -1,0 +1,16 @@
+{
+  "_about": "Ocelot and feral cat: quiet paws, so prey notices them later.",
+  "groups": [
+    "shape-shifter-curse:ocelot_form",
+    "shape-shifter-curse:feral_cat_form"
+  ],
+  "forms": [
+    "ssc-primalstinct:primal_ocelot"
+  ],
+  "prey": [
+    "minecraft:chicken",
+    "minecraft:rabbit",
+    "minecraft:parrot"
+  ],
+  "notice_distance": 8
+}

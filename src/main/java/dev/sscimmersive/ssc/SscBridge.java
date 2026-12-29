@@ -17,7 +17,7 @@ import java.util.List;
 
 /**
  * The one place that reads SSC (and Apoli) internals. When SSC changes, fix it here.
- * Everything here runs on the client, for the local player: SSC syncs the form component to clients.
+ * The form ({@link #form}) can be read on both sides; everything else is for the local player, on the client.
  */
 public final class SscBridge {
     private SscBridge() {
