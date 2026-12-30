@@ -146,8 +146,9 @@ data/<your namespace>/ssc_immersive_hunters/<name>.json
 ```
 - `groups` and `forms` work as in the profiles above: a single form wins over its group.
 - `prey`: entity ids, or entity type tags with `#`. Animals that Minecraft moves with "brains"
-  (goats, frogs, camels, axolotls, sniffers) and fish don't react yet.
+  (goats, frogs, camels, axolotls, sniffers, tadpoles) don't react yet. Fish flee every player in
+  vanilla; for a form that hunts them, from the last stage but one on, this replaces that.
 - `notice_distance`: how far away, in blocks, prey facing a walking final-stage hunter notices it
   (default 10). Earlier stages, standing still, sneaking, tall grass, coming from behind and being
-  out of sight shorten it; sprinting makes it longer.
+  out of sight shorten it; sprinting makes it longer. Underwater only the hunter's speed counts.
 - A file with the same namespace and name as a built-in one replaces it.

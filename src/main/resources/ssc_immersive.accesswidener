@@ -3,3 +3,7 @@ accessWidener v2 named
 accessible field net/minecraft/client/gl/PostEffectProcessor passes Ljava/util/List;
 # Giving prey animals their fear of hunting players.
 accessible field net/minecraft/entity/mob/MobEntity goalSelector Lnet/minecraft/entity/ai/goal/GoalSelector;
+# Fish flee every player in vanilla; for a stalking axolotl their fear decides instead.
+accessible field net/minecraft/entity/ai/goal/FleeEntityGoal classToFleeFrom Ljava/lang/Class;
+# A frightened squid squirts ink, as when it is hurt.
+accessible method net/minecraft/entity/passive/SquidEntity squirt ()V

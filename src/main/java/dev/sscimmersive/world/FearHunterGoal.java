@@ -7,9 +7,13 @@ import net.minecraft.entity.ai.goal.Goal;
 import net.minecraft.entity.ai.goal.PrioritizedGoal;
 import net.minecraft.entity.ai.pathing.BirdNavigation;
 import net.minecraft.entity.passive.AbstractHorseEntity;
+import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.entity.passive.AnimalEntity;
+import net.minecraft.entity.passive.FishEntity;
 import net.minecraft.entity.passive.RabbitEntity;
+import net.minecraft.entity.passive.SquidEntity;
 import net.minecraft.entity.passive.TameableEntity;
+import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.MathHelper;
@@ -39,22 +43,31 @@ public final class FearHunterGoal extends Goal {
 
     private static final double RUN_SPEED = 1.5;
     private static final double RABBIT_RUN_SPEED = 2.2;
+    /**
+     * Fish dart away first, then swim on as vanilla fish flee a player close by. Vanilla caps a fish's own
+     * push, so 0.1 blocks per tick is its top speed whatever is asked for; this push (blocks per tick, each
+     * tick) brings it to about 0.4 while it darts.
+     */
+    private static final double FISH_DART_PUSH = 0.03;
+    private static final int FISH_DART_TICKS = 30;
+    private static final double FISH_RUN_SPEED = 1.6;
+    /** A squid's swimming vector while fleeing (vanilla: 0.2 when it just swims). */
+    private static final double SQUID_RUN_SPEED = 0.4;
     private static final double SAFE_DISTANCE = 22;
     private static final int MIN_RUN_TICKS = 40;
     /** Out of breath after this long, so prey can be run down. */
     private static final int MAX_RUN_TICKS = 160;
     private static final double HERD_DISTANCE = 10;
 
-    private final AnimalEntity mob;
+    private final PathAwareEntity mob;
     private float alarm;
     private long lastLook = -1;
     private @Nullable ServerPlayerEntity threat;
     private int running;
-    private long lastRunTick;
     /** World time at which this animal bolts because another one did, or -1. */
     private long joinsAt = -1;
 
-    public FearHunterGoal(AnimalEntity mob) {
+    public FearHunterGoal(PathAwareEntity mob) {
         this.mob = mob;
         setControls(EnumSet.of(Control.MOVE, Control.LOOK));
     }
@@ -68,7 +81,7 @@ public final class FearHunterGoal extends Goal {
     }
 
     /** This animal's fear, or null for animals that have none. */
-    public static @Nullable FearHunterGoal of(AnimalEntity animal) {
+    public static @Nullable FearHunterGoal of(PathAwareEntity animal) {
         for (PrioritizedGoal goal : animal.goalSelector.getGoals()) {
             if (goal.getGoal() instanceof FearHunterGoal fear) {
                 return fear;
@@ -92,7 +105,9 @@ public final class FearHunterGoal extends Goal {
     @Override
     public void start() {
         mob.getNavigation().stop();
-        mob.playAmbientSound();
+        if (mob instanceof AnimalEntity) {
+            mob.playAmbientSound();
+        }
     }
 
     @Override
@@ -129,6 +144,9 @@ public final class FearHunterGoal extends Goal {
             if (firstToBolt) {
                 warnHerd();
             }
+            if (mob instanceof SquidEntity squid) {
+                squid.squirt();
+            }
             run();
             return;
         }
@@ -147,16 +165,33 @@ public final class FearHunterGoal extends Goal {
             mob.getNavigation().stop();
             return;
         }
-        double speed = mob instanceof RabbitEntity ? RABBIT_RUN_SPEED : RUN_SPEED;
+        if (mob instanceof SquidEntity squid) {
+            jet(squid);
+            return;
+        }
+        double speed = mob instanceof RabbitEntity ? RABBIT_RUN_SPEED : mob instanceof FishEntity ? FISH_RUN_SPEED : RUN_SPEED;
         if (mob.getNavigation().isIdle()) {
             Vec3d away = findAway(threat.getPos());
             if (away != null && away.squaredDistanceTo(threat.getPos()) > mob.squaredDistanceTo(threat)) {
                 mob.getNavigation().startMovingTo(away.x, away.y, away.z, speed);
             }
         }
+        if (mob instanceof FishEntity && running < FISH_DART_TICKS && mob.isTouchingWater() && !mob.getNavigation().isIdle()) {
+            mob.setVelocity(mob.getVelocity().add(Vec3d.fromPolar(0, mob.getYaw()).multiply(FISH_DART_PUSH)));
+        }
         if (mob instanceof RabbitEntity rabbit) {
             rabbit.setSpeed(speed);                              // rabbits hop at their own speed, as in vanilla's panic
         }
+    }
+
+    /** Squid don't find paths: they swim along a vector. Straight away, but along walls and never up out of the water. */
+    private void jet(SquidEntity squid) {
+        Vec3d away = squid.getPos().subtract(threat.getPos()).normalize();
+        if (squid.horizontalCollision) {
+            away = new Vec3d(-away.z, away.y, away.x);
+        }
+        double up = squid.getWorld().getFluidState(squid.getBlockPos().up()).isIn(FluidTags.WATER) ? away.y : Math.min(away.y, 0);
+        squid.setSwimmingVector((float) (away.x * SQUID_RUN_SPEED), (float) (up * SQUID_RUN_SPEED), (float) (away.z * SQUID_RUN_SPEED));
     }
 
     private @Nullable Vec3d findAway(Vec3d from) {
@@ -171,7 +206,7 @@ public final class FearHunterGoal extends Goal {
     /** The first to bolt takes its kind along, each a fraction of a second later. They don't warn others in turn. */
     private void warnHerd() {
         long now = mob.getWorld().getTime();
-        for (AnimalEntity other : mob.getWorld().getEntitiesByClass(AnimalEntity.class, mob.getBoundingBox().expand(HERD_DISTANCE, 4, HERD_DISTANCE),
+        for (PathAwareEntity other : mob.getWorld().getEntitiesByClass(PathAwareEntity.class, mob.getBoundingBox().expand(HERD_DISTANCE, 4, HERD_DISTANCE),
                 a -> a != mob && a.getType() == mob.getType())) {
             FearHunterGoal fear = of(other);
             if (fear != null && fear.running == 0 && fear.joinsAt < 0 && !fear.isTrusting()) {
@@ -225,9 +260,14 @@ public final class FearHunterGoal extends Goal {
         return head.dotProduct(to) > SEES_COS;
     }
 
-    /** Someone's own animal: tamed, named, on a lead, ridden or carried. These never fear the player. */
     private boolean isTrusting() {
+        return isTrusting(mob);
+    }
+
+    /** Someone's own animal: tamed, named, on a lead, ridden, carried or from a bucket. These never fear the player. */
+    static boolean isTrusting(PathAwareEntity mob) {
         return mob.hasCustomName() || mob.isLeashed() || mob.hasVehicle() || mob.hasPassengers()
+                || mob instanceof FishEntity fish && fish.isFromBucket()
                 || mob instanceof TameableEntity pet && pet.isTamed()
                 || mob instanceof AbstractHorseEntity horse && horse.isTame();
     }

@@ -24,11 +24,13 @@ stage and instinct, and has its own switch.
 - **True Realistic**: one switch for the full-strength version, for those who want it.
 
 ## The world reacts
-- **Prey fears you**: in a hunter's form (wolf, foxes, cats, polecat), the animals you hunt stop and
+- **Prey fears you**: in a hunter's form (wolf, foxes, cats, polecat, axolotl), the animals you hunt stop and
   stare when they notice you, then bolt, and others of their kind nearby bolt with them. Sprinting
   gives you away from farther off; sneaking (best of all in tall grass), standing still and staying out of
   sight let you get close. Your own
   animals (tamed, named, on a lead or carrying a rider) never fear you.
+- **Hunting underwater**: fish normally flee from every player. A grown axolotl can drift up to them
+  slowly instead, but swimming fast scatters the whole school. Squid puff ink and jet away.
 
 ## Requirements
 - Minecraft 1.20.1, Fabric Loader, Fabric API

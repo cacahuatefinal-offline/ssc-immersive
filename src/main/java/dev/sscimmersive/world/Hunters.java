@@ -11,9 +11,19 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.FernBlock;
 import net.minecraft.block.TallPlantBlock;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.ai.goal.FleeEntityGoal;
+import net.minecraft.entity.ai.goal.Goal;
+import net.minecraft.entity.ai.goal.PrioritizedGoal;
 import net.minecraft.entity.passive.AnimalEntity;
+import net.minecraft.entity.passive.FishEntity;
+import net.minecraft.entity.passive.SquidEntity;
+import net.minecraft.entity.passive.TadpoleEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.predicate.entity.EntityPredicates;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,14 +39,16 @@ import java.util.UUID;
 public final class Hunters {
     /**
      * One hunting player. {@code reach} is how far (blocks) prey facing them notices them now: their
-     * animal's distance, by stage, and by how they move.
+     * animal's distance, by stage, and by how they move. {@code grown}: animal enough (the last two
+     * stages) that fish no longer take them for a person.
      */
-    public record Hunter(ServerPlayerEntity player, HunterProfile profile, double reach) {
+    public record Hunter(ServerPlayerEntity player, HunterProfile profile, double reach, boolean grown) {
     }
 
     /** Even a first-stage hunter is a little frightening; the final stage fully. */
     private static final float FIRST_STAGE_FEAR = 0.3f;
     private static final float[] STAGE_FEAR = {FIRST_STAGE_FEAR, 0.5f, 0.75f, 1};
+    private static final float GROWN = 0.75f;
     private static final double SPRINTING = 1.5;
     private static final double STANDING = 0.5;
     /** Sneaking shrinks the area a lot: prey may still spot the hunter, but only from close by. */
@@ -46,6 +58,13 @@ public final class Hunters {
     private static final double IN_GRASS = 0.5;
     /** Moving less than this per tick (blocks, sideways) counts as standing still. */
     private static final double STILL = 0.02;
+
+    /** Underwater, sneaking and sprinting mean little: the water a hunter stirs up gives it away, by its speed (blocks per tick). */
+    private static final double DRIFTING_SPEED = 0.1;
+    /** SSC's final axolotl swims this fast without even sprinting; prey has to notice it early to react at all. */
+    private static final double RUSHING_SPEED = 0.85;
+    private static final double DRIFTING = 0.25;
+    private static final double RUSHING = 3;
 
     /** The mod Flee On Sight already makes these run from every player: they are left to it. */
     private static final Set<EntityType<?>> FLEE_ON_SIGHT = FabricLoader.getInstance().isModLoaded("fleeonsight")
@@ -64,6 +83,11 @@ public final class Hunters {
             if (entity instanceof AnimalEntity animal && !FLEE_ON_SIGHT.contains(animal.getType())) {
                 // As urgent as vanilla's own panic: over eating, following and wandering, under swimming.
                 animal.goalSelector.add(1, new FearHunterGoal(animal));
+            } else if (entity instanceof FishEntity fish && !(entity instanceof TadpoleEntity)) {
+                replaceFleeingPlayers(fish);
+                fish.goalSelector.add(1, new FearHunterGoal(fish));
+            } else if (entity instanceof SquidEntity squid) {
+                squid.goalSelector.add(1, new FearHunterGoal(squid));
             }
         });
         ServerTickEvents.START_WORLD_TICK.register(Hunters::update);
@@ -88,6 +112,34 @@ public final class Hunters {
         });
     }
 
+    /** Vanilla fish flee every player within 8 blocks, however they move. They still do, except from a grown hunter of theirs. */
+    private static void replaceFleeingPlayers(FishEntity fish) {
+        List<Goal> fromPlayers = new ArrayList<>();
+        for (PrioritizedGoal goal : fish.goalSelector.getGoals()) {
+            if (goal.getGoal() instanceof FleeEntityGoal<?> flee && flee.classToFleeFrom == PlayerEntity.class) {
+                fromPlayers.add(flee);
+            }
+        }
+        if (fromPlayers.isEmpty()) {
+            return;
+        }
+        fromPlayers.forEach(fish.goalSelector::remove);
+        fish.goalSelector.add(2, new FleeEntityGoal<>(fish, PlayerEntity.class, 8, 1.6, 1.4,
+                player -> EntityPredicates.EXCEPT_SPECTATOR.test(player) && !stalks(player, fish)));
+    }
+
+    private static boolean stalks(LivingEntity player, FishEntity fish) {
+        if (!(fish.getWorld() instanceof ServerWorld world) || FearHunterGoal.isTrusting(fish)) {
+            return false;
+        }
+        for (Hunter hunter : in(world)) {
+            if (hunter.player() == player) {
+                return hunter.grown() && hunter.profile().hunts(fish.getType());
+            }
+        }
+        return false;
+    }
+
     public static List<Hunter> in(ServerWorld world) {
         return byWorld.getOrDefault(world, List.of());
     }
@@ -96,7 +148,7 @@ public final class Hunters {
         List<Hunter> hunters = new ArrayList<>();
         for (ServerPlayerEntity player : world.getPlayers()) {
             Vec3d last = lastPositions.put(player.getUuid(), player.getPos());
-            Hunter hunter = hunter(player, last == null ? 0 : player.getPos().subtract(last).horizontalLength());
+            Hunter hunter = hunter(player, last == null ? Vec3d.ZERO : player.getPos().subtract(last));
             if (hunter != null) {
                 hunters.add(hunter);
             }
@@ -104,7 +156,7 @@ public final class Hunters {
         byWorld.put(world, hunters);
     }
 
-    private static @Nullable Hunter hunter(ServerPlayerEntity player, double moved) {
+    private static @Nullable Hunter hunter(ServerPlayerEntity player, Vec3d moved) {
         if (player.isSpectator() || !player.isAlive() || player.isInvisible() || switchedOff.contains(player.getUuid())) {
             return null;
         }
@@ -113,6 +165,16 @@ public final class Hunters {
         if (profile == null) {
             return null;
         }
+        float fear = stageFear(form.stage(), form.stages());
+        double movement = player.isSubmergedInWater() || player.isSwimming() ? stirring(moved.length()) : onLand(player, moved.horizontalLength());
+        return new Hunter(player, profile, profile.noticeDistance() * fear * movement, fear >= GROWN);
+    }
+
+    private static double stirring(double speed) {
+        return MathHelper.clampedMap(speed, DRIFTING_SPEED, RUSHING_SPEED, DRIFTING, RUSHING);
+    }
+
+    private static double onLand(ServerPlayerEntity player, double moved) {
         boolean still = moved < STILL;
         double movement = player.isSneaking() ? still ? SNEAKING_STILL : SNEAKING : still ? STANDING : player.isSprinting() ? SPRINTING : 1;
         if (player.isSneaking()) {
@@ -121,7 +183,7 @@ public final class Hunters {
                 movement *= IN_GRASS;
             }
         }
-        return new Hunter(player, profile, profile.noticeDistance() * stageFear(form.stage(), form.stages()) * movement);
+        return movement;
     }
 
     /** The last stage always counts as full, whatever the number of stages. */

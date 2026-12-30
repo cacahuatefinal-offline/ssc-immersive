@@ -1,0 +1,15 @@
+{
+  "_about": "Axolotl: an ambush hunter. Underwater, how fast it swims decides how far away it is noticed. Fish flee every player in vanilla (8 blocks); from stage 2 on, this replaces that for the axolotl.",
+  "groups": [
+    "shape-shifter-curse:axolotl_form"
+  ],
+  "prey": [
+    "minecraft:cod",
+    "minecraft:salmon",
+    "minecraft:tropical_fish",
+    "minecraft:pufferfish",
+    "minecraft:squid",
+    "minecraft:glow_squid"
+  ],
+  "notice_distance": 8
+}
